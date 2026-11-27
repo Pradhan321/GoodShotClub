@@ -1,0 +1,1123 @@
+# GoodShotClub — Database Design
+
+## 1. Database Overview
+
+- Database: MongoDB
+- ODM: Mongoose
+- Production Provider: MongoDB Atlas
+- Database Architecture: Shared modular monolith database
+- Transaction Support: Replica set required
+
+## 2. Database Conventions
+
+- Primary identifiers: MongoDB ObjectId.
+- Public references: Unique business identifiers.
+- Field naming: camelCase.
+- Monetary values: Integer paise.
+- Currency: INR.
+- Stored timestamps: UTC.
+- Business timezone: Asia/Kolkata.
+- Phone numbers: Normalized international format.
+- Historical financial records must be preserved.
+
+Most mutable collections include:
+
+- createdAt
+- updatedAt
+
+Passwords, recovery codes and verification tokens
+must not be stored in plaintext.
+
+## 3. Authentication Collections
+
+### 3.1 admins
+
+Fields:
+
+- _id
+- fullName
+- email
+- passwordHash
+- role
+- isActive
+- twoFactorEnabled
+- encryptedTotpSecret
+- recoveryCodeHashes
+- failedLoginAttempts
+- lockedUntil
+- lastLoginAt
+- createdAt
+- updatedAt
+
+Indexes:
+
+- Unique email.
+
+### 3.2 authSessions
+
+Fields:
+
+- _id
+- adminId
+- refreshTokenHash
+- ipAddress
+- userAgent
+- expiresAt
+- revokedAt
+- createdAt
+
+Indexes:
+
+- Unique refreshTokenHash.
+- adminId and expiresAt.
+- TTL on expiresAt where appropriate.
+
+### 3.3 verificationChallenges
+
+Fields:
+
+- _id
+- purpose
+- subjectReference
+- destination
+- codeHash
+- attempts
+- expiresAt
+- consumedAt
+- createdAt
+
+## 4. Resource Collections
+
+### 4.1 resourceCategories
+
+Fields:
+
+- _id
+- name
+- slug
+- description
+- imageId
+- minimumBookingMinutes
+- bookingIntervalMinutes
+- isActive
+- createdAt
+- updatedAt
+
+Examples:
+
+- Snooker
+- Pool
+- PS5
+
+### 4.2 resources
+
+Fields:
+
+- _id
+- categoryId
+- name
+- resourceCode
+- description
+- images
+- baseHourlyRatePaise
+- status
+- isBookable
+- displayOrder
+- archivedAt
+- createdAt
+- updatedAt
+
+Statuses:
+
+- ACTIVE
+- INACTIVE
+- MAINTENANCE
+- ARCHIVED
+
+Indexes:
+
+- Unique resourceCode.
+- categoryId and status.
+
+### 4.3 resourceLocks
+
+Fields:
+
+- _id
+- resourceId
+- version
+- updatedAt
+
+Unique index on resourceId.
+
+Used to serialize conflicting reservation
+operations within database transactions.
+
+### 4.4 pricingRules
+
+Fields:
+
+- _id
+- name
+- categoryId
+- resourceId
+- ruleType
+- pricePaise
+- applicableDays
+- startTime
+- endTime
+- validFrom
+- validUntil
+- priority
+- isActive
+
+## 5. Customer Collections
+
+### 5.1 customers
+
+Fields:
+
+- _id
+- customerCode
+- fullName
+- phone
+- email
+- memberId
+- phoneVerifiedAt
+- firstVisitAt
+- lastVisitAt
+- totalVisits
+- totalSpentPaise
+- preferredCategories
+- whatsappMarketingConsent
+- emailMarketingConsent
+- source
+- tags
+- adminNotes
+- createdAt
+- updatedAt
+
+Indexes:
+
+- Unique customerCode.
+- Unique normalized phone where present.
+- lastVisitAt.
+- memberId.
+
+Customer profiles do not contain login credentials.
+
+Unverified customer submissions must not overwrite
+verified customer information without safeguards.
+
+### 5.2 communicationConsents
+
+Fields:
+
+- _id
+- customerId
+- channel
+- purpose
+- status
+- source
+- consentTextVersion
+- grantedAt
+- revokedAt
+- createdAt
+
+Consent changes must be auditable.
+
+## 6. Booking Collections
+
+### 6.1 bookings
+
+Fields:
+
+- _id
+- bookingReference
+- customerId
+- customerSnapshot
+- resourceId
+- memberId
+- reservationId
+- source
+- startTime
+- endTime
+- durationMinutes
+- status
+- pricingSnapshot
+- paymentPreference
+- paymentStatus
+- promotionId
+- cancellationPolicySnapshot
+- expiresAt
+- approvedAt
+- approvedBy
+- cancellationReason
+- createdAt
+- updatedAt
+
+Sources:
+
+- ONLINE
+- MANUAL
+
+Statuses:
+
+- PENDING
+- CONFIRMED
+- REJECTED
+- ONGOING
+- COMPLETED
+- CANCELLATION_REQUESTED
+- CANCELLED
+- EXPIRED
+- NO_SHOW
+
+Indexes:
+
+- Unique bookingReference.
+- resourceId, startTime, endTime.
+- status and expiresAt.
+- customerId and createdAt.
+
+### 6.2 resourceReservations
+
+Fields:
+
+- _id
+- resourceId
+- sourceType
+- sourceId
+- startTime
+- endTime
+- status
+- expiresAt
+- releasedAt
+- createdAt
+- updatedAt
+
+Source types:
+
+- BOOKING
+- SESSION
+- TOURNAMENT
+- MAINTENANCE
+
+Statuses:
+
+- HELD
+- CONFIRMED
+- ACTIVE
+- RELEASED
+- EXPIRED
+- CANCELLED
+
+Indexes:
+
+- resourceId, status, startTime, endTime.
+- sourceType and sourceId.
+
+Expired holds must not block new reservations.
+
+Business expiry must be processed explicitly.
+TTL deletion is not a replacement for business logic.
+
+### 6.3 sessions
+
+Fields:
+
+- _id
+- sessionReference
+- resourceId
+- bookingId
+- customerId
+- memberId
+- reservationId
+- sessionType
+- startTime
+- expectedEndTime
+- endTime
+- durationMinutes
+- billableMinutes
+- billingSnapshot
+- playingAmountPaise
+- refreshmentAmountPaise
+- discountAmountPaise
+- totalAmountPaise
+- paymentStatus
+- status
+- createdAt
+- updatedAt
+
+Session types:
+
+- WALK_IN
+- BOOKED
+
+Statuses:
+
+- ACTIVE
+- COMPLETED
+- CANCELLED
+
+Indexes:
+
+- Unique sessionReference.
+- resourceId and status.
+- customerId and startTime.
+- Partial unique index preventing multiple
+  active sessions on the same resource.
+
+## 7. Membership Collections
+
+### 7.1 members
+
+Fields:
+
+- _id
+- memberCode
+- customerId
+- fullName
+- phone
+- email
+- profileImageId
+- qrTokenHash
+- publicProfileConsent
+- status
+- joinedAt
+- createdAt
+- updatedAt
+
+Indexes:
+
+- Unique memberCode.
+- Unique customerId where applicable.
+- Unique qrTokenHash where present.
+
+### 7.2 membershipPlans
+
+Fields:
+
+- _id
+- name
+- description
+- pricePaise
+- durationValue
+- durationUnit
+- benefits
+- terms
+- displayOrder
+- isActive
+- createdAt
+- updatedAt
+
+### 7.3 memberships
+
+Fields:
+
+- _id
+- membershipReference
+- memberId
+- planId
+- planSnapshot
+- startDate
+- endDate
+- status
+- paymentStatus
+- source
+- renewedFrom
+- approvedBy
+- approvedAt
+- createdAt
+- updatedAt
+
+Statuses:
+
+- PENDING
+- ACTIVE
+- EXPIRED
+- SUSPENDED
+- CANCELLED
+- REJECTED
+
+### 7.4 membershipUsage
+
+Fields:
+
+- _id
+- membershipId
+- benefitId
+- sourceType
+- sourceId
+- usageValue
+- discountAmountPaise
+- usagePeriod
+- status
+- createdAt
+
+Membership benefit redemption must be atomic
+to prevent duplicate usage.
+
+## 8. Financial Collections
+
+### 8.1 payments
+
+Fields:
+
+- _id
+- paymentReference
+- sourceType
+- sourceId
+- customerId
+- amountPaise
+- currency
+- method
+- provider
+- providerOrderId
+- providerPaymentId
+- idempotencyKey
+- status
+- paidAt
+- recordedBy
+- createdAt
+- updatedAt
+
+Methods:
+
+- ONLINE
+- CASH
+- UPI
+
+Statuses:
+
+- PENDING
+- AUTHORIZED
+- PAID
+- FAILED
+- CANCELLED
+- PARTIALLY_REFUNDED
+- REFUNDED
+
+Indexes:
+
+- Unique paymentReference.
+- Unique providerPaymentId where present.
+- Unique idempotencyKey where applicable.
+- sourceType and sourceId.
+- status and paidAt.
+
+### 8.2 paymentAllocations
+
+Fields:
+
+- _id
+- paymentId
+- invoiceId
+- sourceType
+- sourceId
+- allocatedAmountPaise
+- createdAt
+
+Used to allocate payments without
+double-counting collected revenue.
+
+### 8.3 refunds
+
+Fields:
+
+- _id
+- refundReference
+- paymentId
+- amountPaise
+- reason
+- refundType
+- providerRefundId
+- status
+- initiatedBy
+- processedAt
+- createdAt
+- updatedAt
+
+Total successful and reserved refund amounts
+must not exceed the refundable payment amount.
+
+### 8.4 invoices
+
+Fields:
+
+- _id
+- invoiceNumber
+- documentType
+- sourceType
+- sourceId
+- customerSnapshot
+- lineItems
+- subtotalPaise
+- discountPaise
+- taxPaise
+- totalPaise
+- paidAmountPaise
+- balanceAmountPaise
+- paymentIds
+- status
+- pdfStorageReference
+- issuedAt
+- createdAt
+
+Indexes:
+
+- Unique invoiceNumber.
+- sourceType and sourceId.
+- issuedAt.
+
+Issued financial documents must be preserved.
+Corrections require auditable adjustments.
+
+### 8.5 counters
+
+Fields:
+
+- _id
+- sequenceName
+- sequenceValue
+- updatedAt
+
+Used for atomic generation of sequential
+business document identifiers where required.
+
+## 9. Tournament Collections
+
+### 9.1 tournaments
+
+Fields:
+
+- _id
+- name
+- slug
+- description
+- categoryId
+- bannerImageId
+- format
+- registrationFeePaise
+- maximumParticipants
+- registrationDeadline
+- startDate
+- endDate
+- rules
+- prizes
+- scoringConfiguration
+- status
+- winnerId
+- createdAt
+- updatedAt
+
+### 9.2 tournamentRegistrations
+
+Fields:
+
+- _id
+- registrationReference
+- tournamentId
+- customerId
+- memberId
+- participantSnapshot
+- feePaise
+- discountPaise
+- paymentStatus
+- status
+- seed
+- registeredAt
+
+### 9.3 tournamentMatches
+
+Fields:
+
+- _id
+- tournamentId
+- stage
+- round
+- matchNumber
+- participantOneId
+- participantTwoId
+- resourceId
+- reservationId
+- scheduledStart
+- scheduledEnd
+- bestOf
+- frames
+- scores
+- winnerId
+- nextMatchId
+- status
+- createdAt
+- updatedAt
+
+### 9.4 tournamentScoreHistory
+
+Fields:
+
+- _id
+- matchId
+- previousScore
+- updatedScore
+- reason
+- updatedBy
+- createdAt
+
+Format-specific fields for double elimination
+and league standings will be finalized during
+tournament implementation.
+
+## 10. Promotion Collections
+
+### 10.1 promotions
+
+Fields:
+
+- _id
+- name
+- couponCode
+- promotionType
+- discountType
+- discountValue
+- applicableCategories
+- applicableResources
+- validFrom
+- validUntil
+- usageLimit
+- perCustomerLimit
+- allowStacking
+- status
+- createdAt
+- updatedAt
+
+### 10.2 promotionRedemptions
+
+Fields:
+
+- _id
+- promotionId
+- customerId
+- memberId
+- sourceType
+- sourceId
+- discountAmountPaise
+- status
+- createdAt
+
+## 11. Refreshment Collections
+
+### 11.1 menuItems
+
+Fields:
+
+- _id
+- name
+- category
+- description
+- pricePaise
+- imageId
+- isAvailable
+- createdAt
+- updatedAt
+
+### 11.2 refreshmentOrders
+
+Fields:
+
+- _id
+- orderReference
+- sessionId
+- customerId
+- items
+- totalAmountPaise
+- paymentStatus
+- status
+- createdAt
+- updatedAt
+
+Order items must preserve product name,
+quantity and price snapshots.
+
+## 12. Expense Collections
+
+### 12.1 expenseCategories
+
+Fields:
+
+- _id
+- name
+- description
+- isActive
+
+### 12.2 expenses
+
+Fields:
+
+- _id
+- categoryId
+- title
+- description
+- amountPaise
+- paidAmountPaise
+- expenseDate
+- paymentMethod
+- receiptImageId
+- recurringExpenseId
+- status
+- notes
+- createdAt
+- updatedAt
+
+### 12.3 recurringExpenses
+
+Fields:
+
+- _id
+- categoryId
+- title
+- amountPaise
+- frequency
+- nextDueDate
+- reminderConfiguration
+- isActive
+- createdAt
+- updatedAt
+
+## 13. Website Collections
+
+### 13.1 products
+
+Fields:
+
+- _id
+- name
+- category
+- description
+- images
+- optionalPricePaise
+- displayOrder
+- isVisible
+- createdAt
+- updatedAt
+
+### 13.2 inquiries
+
+Fields:
+
+- _id
+- customerId
+- name
+- phone
+- email
+- productId
+- message
+- status
+- adminNotes
+- createdAt
+- updatedAt
+
+### 13.3 reviews
+
+Fields:
+
+- _id
+- customerId
+- displayName
+- rating
+- feedback
+- moderationStatus
+- moderatedBy
+- moderatedAt
+- createdAt
+- updatedAt
+
+### 13.4 media
+
+Fields:
+
+- _id
+- provider
+- providerPublicId
+- secureUrl
+- mediaType
+- width
+- height
+- fileSize
+- altText
+- categoryId
+- displayOrder
+- isVisible
+- createdAt
+
+### 13.5 galleryCategories
+
+Fields:
+
+- _id
+- name
+- slug
+- displayOrder
+- isVisible
+
+### 13.6 websiteContent
+
+Fields:
+
+- _id
+- sectionKey
+- draftContent
+- publishedContent
+- version
+- publishedAt
+- updatedBy
+- updatedAt
+
+### 13.7 announcements
+
+Fields:
+
+- _id
+- title
+- description
+- bannerImageId
+- validFrom
+- validUntil
+- isVisible
+- createdAt
+- updatedAt
+
+## 14. Maintenance and Settings
+
+### 14.1 maintenanceRecords
+
+Fields:
+
+- _id
+- resourceId
+- reservationId
+- maintenanceType
+- description
+- startTime
+- endTime
+- expenseId
+- status
+- autoReactivate
+- createdAt
+- updatedAt
+
+### 14.2 operatingSchedules
+
+Fields:
+
+- _id
+- scheduleType
+- dayOfWeek
+- specificDate
+- openingTime
+- closingTime
+- isClosed
+- reason
+
+### 14.3 settings
+
+Fields:
+
+- _id
+- settingKey
+- settingValue
+- description
+- updatedBy
+- updatedAt
+
+Unique index on settingKey.
+
+## 15. Communication Collections
+
+### 15.1 notifications
+
+Fields:
+
+- _id
+- recipientType
+- recipientId
+- channel
+- eventType
+- templateId
+- status
+- providerMessageId
+- attempts
+- nextRetryAt
+- sentAt
+- failureReason
+- createdAt
+
+### 15.2 messageTemplates
+
+Fields:
+
+- _id
+- name
+- channel
+- purpose
+- subject
+- content
+- variables
+- providerTemplateId
+- approvalStatus
+- isActive
+- createdAt
+- updatedAt
+
+### 15.3 broadcastCampaigns
+
+Fields:
+
+- _id
+- campaignReference
+- name
+- channels
+- templateId
+- audienceFilters
+- scheduledAt
+- status
+- recipientCount
+- sentCount
+- deliveredCount
+- failedCount
+- skippedCount
+- createdBy
+- createdAt
+- updatedAt
+
+### 15.4 broadcastRecipients
+
+Fields:
+
+- _id
+- campaignId
+- customerId
+- channel
+- status
+- providerMessageId
+- attempts
+- sentAt
+- deliveredAt
+- readAt
+- failureReason
+- createdAt
+- updatedAt
+
+Unique compound index:
+
+campaignId + customerId + channel
+
+## 16. System Collections
+
+### 16.1 auditLogs
+
+Fields:
+
+- _id
+- actorId
+- actorType
+- action
+- entityType
+- entityId
+- sanitizedChanges
+- requestId
+- ipAddress
+- createdAt
+
+### 16.2 webhookEvents
+
+Fields:
+
+- _id
+- provider
+- providerEventId
+- eventType
+- sanitizedPayload
+- status
+- attempts
+- receivedAt
+- processedAt
+
+Unique compound index:
+
+provider + providerEventId
+
+### 16.3 outboxEvents
+
+Fields:
+
+- _id
+- eventId
+- eventType
+- aggregateType
+- aggregateId
+- payload
+- status
+- attempts
+- nextRetryAt
+- createdAt
+- publishedAt
+
+Unique index on eventId.
+
+## 17. Entity Relationships
+
+```mermaid
+erDiagram
+    CUSTOMERS ||--o{ BOOKINGS : creates
+    CUSTOMERS ||--o{ SESSIONS : attends
+    CUSTOMERS ||--o| MEMBERS : becomes
+    RESOURCE_CATEGORIES ||--o{ RESOURCES : contains
+    RESOURCES ||--o{ RESOURCE_RESERVATIONS : has
+    RESOURCES ||--o{ BOOKINGS : receives
+    RESOURCES ||--o{ SESSIONS : hosts
+    MEMBERS ||--o{ MEMBERSHIPS : purchases
+    MEMBERSHIP_PLANS ||--o{ MEMBERSHIPS : defines
+    MEMBERSHIPS ||--o{ MEMBERSHIP_USAGE : records
+    PAYMENTS ||--o{ REFUNDS : supports
+    PAYMENTS ||--o{ PAYMENT_ALLOCATIONS : allocates
+    INVOICES ||--o{ PAYMENT_ALLOCATIONS : receives
+    TOURNAMENTS ||--o{ TOURNAMENT_REGISTRATIONS : accepts
+    TOURNAMENTS ||--o{ TOURNAMENT_MATCHES : contains
+    SESSIONS ||--o{ REFRESHMENT_ORDERS : includes
+    BROADCAST_CAMPAIGNS ||--o{ BROADCAST_RECIPIENTS : contains
+    CUSTOMERS ||--o{ BROADCAST_RECIPIENTS : receives
+```
+
+## 18. Data Integrity Rules
+
+- Prevent overlapping resource reservations.
+- Use transactions for critical multi-document writes.
+- Prevent duplicate payment processing.
+- Prevent excessive refunds.
+- Preserve historical price snapshots.
+- Prevent duplicate membership benefit redemption.
+- Normalize customer phone numbers.
+- Preserve financial history.
+- Validate all status transitions.
+- Avoid deleting referenced business records.
+- Recheck marketing consent before sending messages.
+
+## 19. Data Security
+
+- Restrict database network access.
+- Use least-privilege database credentials.
+- Encrypt sensitive information where required.
+- Protect authentication secrets.
+- Redact personal data from logs.
+- Restrict access to customer information.
+- Maintain backup and recovery procedures.
+
+## 20. Implementation Notes
+
+This document defines the initial logical schema.
+
+Actual Mongoose schemas, field types, validation,
+required fields, indexes, transaction boundaries
+and migration procedures will be finalized
+and tested during implementation.
