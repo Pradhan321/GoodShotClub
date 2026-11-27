@@ -1,0 +1,14 @@
+node_modules/
+dist/
+build/
+out/
+.turbo/
+coverage/
+pnpm-lock.yaml
+playwright-report/
+test-results/
+.env
+.env.*
+backups/
+dump/
+*.log
