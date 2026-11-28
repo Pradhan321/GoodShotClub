@@ -133,36 +133,36 @@ than unnecessary personal information.
 
 Proposed queues:
 
-| Queue | Responsibility |
-|---|---|
-| bookings | Booking expiry and reminders |
-| reservations | Reservation cleanup |
-| memberships | Membership lifecycle |
-| payments | Payment reconciliation |
-| refunds | Refund processing |
-| invoices | Invoice generation and delivery |
-| notifications | Transactional notifications |
-| broadcasts | Marketing campaigns |
-| customers | CRM analytics |
-| maintenance | Resource maintenance |
-| expenses | Recurring expenses |
-| reports | Report generation |
-| media | Media cleanup |
-| outbox | Event dispatch |
+| Queue         | Responsibility                  |
+| ------------- | ------------------------------- |
+| bookings      | Booking expiry and reminders    |
+| reservations  | Reservation cleanup             |
+| memberships   | Membership lifecycle            |
+| payments      | Payment reconciliation          |
+| refunds       | Refund processing               |
+| invoices      | Invoice generation and delivery |
+| notifications | Transactional notifications     |
+| broadcasts    | Marketing campaigns             |
+| customers     | CRM analytics                   |
+| maintenance   | Resource maintenance            |
+| expenses      | Recurring expenses              |
+| reports       | Report generation               |
+| media         | Media cleanup                   |
+| outbox        | Event dispatch                  |
 
 Queue boundaries may be adjusted based on
 actual processing and scaling requirements.
 
 ## 6. Booking Jobs
 
-| Job | Purpose |
-|---|---|
-| booking.expire | Expire pending booking |
-| booking.reminder.24h | Send 24-hour reminder |
-| booking.reminder.1h | Send one-hour reminder |
-| booking.noShow.check | Check arrival status |
-| booking.reconcile | Repair inconsistent booking state |
-| reservation.cleanup | Reconcile expired reservations |
+| Job                  | Purpose                           |
+| -------------------- | --------------------------------- |
+| booking.expire       | Expire pending booking            |
+| booking.reminder.24h | Send 24-hour reminder             |
+| booking.reminder.1h  | Send one-hour reminder            |
+| booking.noShow.check | Check arrival status              |
+| booking.reconcile    | Repair inconsistent booking state |
+| reservation.cleanup  | Reconcile expired reservations    |
 
 ### Booking Expiry
 

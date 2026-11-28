@@ -25,11 +25,11 @@
 
 ### Initial Gaming Resources
 
-| Resource | Quantity |
-|---|---:|
-| Snooker Table | 1 |
-| Pool Table | 1 |
-| PS5 Gaming Station | 1 |
+| Resource           | Quantity |
+| ------------------ | -------: |
+| Snooker Table      |        1 |
+| Pool Table         |        1 |
+| PS5 Gaming Station |        1 |
 
 The administrator must be able to add, update,
 deactivate and archive gaming resources.

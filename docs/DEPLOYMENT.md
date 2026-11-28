@@ -56,20 +56,20 @@ HTTPS and operational monitoring.
 
 ## 3. Proposed Hosting Architecture
 
-| Component | Proposed Provider |
-|---|---|
-| Public Website | Vercel or equivalent |
-| Admin Dashboard | Vercel or equivalent |
-| Backend API | Render or equivalent |
-| Background Worker | Render or equivalent |
-| MongoDB | MongoDB Atlas |
-| Redis | Managed BullMQ-compatible Redis |
-| Media Storage | Cloudinary |
-| Payments | Razorpay |
-| Email | SMTP provider |
-| WhatsApp | Meta WhatsApp Business Cloud API |
-| CI/CD | GitHub Actions |
-| Error Monitoring | Sentry or equivalent |
+| Component         | Proposed Provider                |
+| ----------------- | -------------------------------- |
+| Public Website    | Vercel or equivalent             |
+| Admin Dashboard   | Vercel or equivalent             |
+| Backend API       | Render or equivalent             |
+| Background Worker | Render or equivalent             |
+| MongoDB           | MongoDB Atlas                    |
+| Redis             | Managed BullMQ-compatible Redis  |
+| Media Storage     | Cloudinary                       |
+| Payments          | Razorpay                         |
+| Email             | SMTP provider                    |
+| WhatsApp          | Meta WhatsApp Business Cloud API |
+| CI/CD             | GitHub Actions                   |
+| Error Monitoring  | Sentry or equivalent             |
 
 Provider selection is provisional.
 

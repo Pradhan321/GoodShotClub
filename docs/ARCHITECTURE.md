@@ -23,35 +23,35 @@ and reusable shared packages.
 
 ## 3. Technology Stack
 
-| Layer | Technology |
-|---|---|
-| Public Frontend | React, TypeScript, Vite |
-| Admin Frontend | React, TypeScript, Vite |
-| Styling | Tailwind CSS, shadcn/ui |
-| Routing | React Router |
-| Server State | TanStack Query |
-| Client State | Zustand |
-| Forms | React Hook Form |
-| Validation | Zod |
-| Backend | Node.js, Express, TypeScript |
-| Database | MongoDB, Mongoose |
-| Cache | Redis |
-| Job Queue | BullMQ |
-| Real-Time | Socket.IO |
-| Authentication | JWT, Argon2id, TOTP |
-| Payments | Razorpay |
-| Media | Cloudinary |
-| Email | Nodemailer, SMTP |
-| WhatsApp | WhatsApp Business Cloud API |
-| Logging | Pino |
-| API Documentation | OpenAPI, Swagger |
-| Unit Testing | Vitest |
-| Integration Testing | Supertest |
-| E2E Testing | Playwright |
-| Package Manager | pnpm |
-| Task Runner | Turborepo |
-| Infrastructure | Docker, Nginx |
-| CI/CD | GitHub Actions |
+| Layer               | Technology                   |
+| ------------------- | ---------------------------- |
+| Public Frontend     | React, TypeScript, Vite      |
+| Admin Frontend      | React, TypeScript, Vite      |
+| Styling             | Tailwind CSS, shadcn/ui      |
+| Routing             | React Router                 |
+| Server State        | TanStack Query               |
+| Client State        | Zustand                      |
+| Forms               | React Hook Form              |
+| Validation          | Zod                          |
+| Backend             | Node.js, Express, TypeScript |
+| Database            | MongoDB, Mongoose            |
+| Cache               | Redis                        |
+| Job Queue           | BullMQ                       |
+| Real-Time           | Socket.IO                    |
+| Authentication      | JWT, Argon2id, TOTP          |
+| Payments            | Razorpay                     |
+| Media               | Cloudinary                   |
+| Email               | Nodemailer, SMTP             |
+| WhatsApp            | WhatsApp Business Cloud API  |
+| Logging             | Pino                         |
+| API Documentation   | OpenAPI, Swagger             |
+| Unit Testing        | Vitest                       |
+| Integration Testing | Supertest                    |
+| E2E Testing         | Playwright                   |
+| Package Manager     | pnpm                         |
+| Task Runner         | Turborepo                    |
+| Infrastructure      | Docker, Nginx                |
+| CI/CD               | GitHub Actions               |
 
 The technology stack is planned and will be
 validated during implementation.
@@ -491,13 +491,13 @@ redacted from logs.
 
 ## 19. Development Ports
 
-| Application | Port |
-|---|---:|
-| Public Website | 5173 |
-| Admin Dashboard | 5174 |
-| Backend API | 5000 |
-| MongoDB Local | 27017 |
-| Redis Local | 6379 |
+| Application     |  Port |
+| --------------- | ----: |
+| Public Website  |  5173 |
+| Admin Dashboard |  5174 |
+| Backend API     |  5000 |
+| MongoDB Local   | 27017 |
+| Redis Local     |  6379 |
 
 The worker does not require a public HTTP port.
 

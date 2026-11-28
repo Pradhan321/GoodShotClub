@@ -1,0 +1,45 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-brand-primary: #d4af37;
+  --color-brand-hover: #e5c158;
+  --color-brand-background: #0b0b0b;
+  --color-brand-surface: #171717;
+  --color-brand-green: #087f45;
+  --color-brand-text: #f5f5f5;
+  --color-brand-muted: #a3a3a3;
+  --color-brand-border: #292929;
+
+  --font-sans: 'Inter', system-ui, sans-serif;
+}
+
+@layer base {
+  :root {
+    font-family: var(--font-sans);
+    color-scheme: dark;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply m-0 min-h-screen bg-brand-background text-brand-text;
+  }
+
+  #root {
+    @apply min-h-screen;
+  }
+
+  button {
+    @apply cursor-pointer;
+  }
+
+  button:disabled {
+    @apply cursor-not-allowed opacity-50;
+  }
+
+  ::selection {
+    @apply bg-brand-primary text-black;
+  }
+}

@@ -12,16 +12,16 @@
 
 ## 2. Testing Technologies
 
-| Testing Type | Tool |
-|---|---|
-| Unit Testing | Vitest |
-| Integration Testing | Vitest, Supertest |
-| Frontend Testing | React Testing Library |
-| End-to-End Testing | Playwright |
-| API Manual Testing | Postman |
-| Load Testing | k6 |
-| Security Testing | OWASP ZAP |
-| Dependency Auditing | pnpm audit |
+| Testing Type        | Tool                  |
+| ------------------- | --------------------- |
+| Unit Testing        | Vitest                |
+| Integration Testing | Vitest, Supertest     |
+| Frontend Testing    | React Testing Library |
+| End-to-End Testing  | Playwright            |
+| API Manual Testing  | Postman               |
+| Load Testing        | k6                    |
+| Security Testing    | OWASP ZAP             |
+| Dependency Auditing | pnpm audit            |
 
 These tools will be configured during development.
 
@@ -116,39 +116,39 @@ End-to-end tests verify complete user journeys.
 
 ## 7. Authentication Test Cases
 
-| ID | Scenario | Expected Result |
-|---|---|---|
-| AUTH-01 | Valid login | Authentication succeeds |
-| AUTH-02 | Invalid password | Login rejected |
-| AUTH-03 | Repeated failed attempts | Protection activates |
-| AUTH-04 | Missing access token | Request rejected |
-| AUTH-05 | Expired access token | Request rejected |
-| AUTH-06 | Valid refresh token | Session refreshed |
-| AUTH-07 | Revoked refresh token | Request rejected |
-| AUTH-08 | Invalid 2FA code | Login rejected |
-| AUTH-09 | Valid 2FA code | Login succeeds |
-| AUTH-10 | Public admin registration | Not permitted |
+| ID      | Scenario                  | Expected Result         |
+| ------- | ------------------------- | ----------------------- |
+| AUTH-01 | Valid login               | Authentication succeeds |
+| AUTH-02 | Invalid password          | Login rejected          |
+| AUTH-03 | Repeated failed attempts  | Protection activates    |
+| AUTH-04 | Missing access token      | Request rejected        |
+| AUTH-05 | Expired access token      | Request rejected        |
+| AUTH-06 | Valid refresh token       | Session refreshed       |
+| AUTH-07 | Revoked refresh token     | Request rejected        |
+| AUTH-08 | Invalid 2FA code          | Login rejected          |
+| AUTH-09 | Valid 2FA code            | Login succeeds          |
+| AUTH-10 | Public admin registration | Not permitted           |
 
 ## 8. Booking Test Cases
 
-| ID | Scenario | Expected Result |
-|---|---|---|
-| BK-01 | Available slot | Booking created |
-| BK-02 | Already reserved slot | Booking rejected |
-| BK-03 | Booking outside operating hours | Rejected |
-| BK-04 | Invalid duration | Rejected |
-| BK-05 | Concurrent booking requests | Only valid non-conflicting reservations succeed |
-| BK-06 | Administrator approval | Booking confirmed |
-| BK-07 | Administrator rejection | Reservation released |
-| BK-08 | Pending booking expires | Reservation released |
-| BK-09 | Confirmed booking expiry job | Booking remains confirmed |
-| BK-10 | Maintenance conflict | Booking rejected |
-| BK-11 | Tournament conflict | Booking rejected |
-| BK-12 | Cancellation approved | Reservation released |
-| BK-13 | Invalid tracking credentials | Access rejected |
-| BK-14 | Adjacent non-overlapping slots | Both accepted |
-| BK-15 | Reschedule to occupied slot | Rejected |
-| BK-16 | Duplicate approval request | No duplicate side effects |
+| ID    | Scenario                        | Expected Result                                 |
+| ----- | ------------------------------- | ----------------------------------------------- |
+| BK-01 | Available slot                  | Booking created                                 |
+| BK-02 | Already reserved slot           | Booking rejected                                |
+| BK-03 | Booking outside operating hours | Rejected                                        |
+| BK-04 | Invalid duration                | Rejected                                        |
+| BK-05 | Concurrent booking requests     | Only valid non-conflicting reservations succeed |
+| BK-06 | Administrator approval          | Booking confirmed                               |
+| BK-07 | Administrator rejection         | Reservation released                            |
+| BK-08 | Pending booking expires         | Reservation released                            |
+| BK-09 | Confirmed booking expiry job    | Booking remains confirmed                       |
+| BK-10 | Maintenance conflict            | Booking rejected                                |
+| BK-11 | Tournament conflict             | Booking rejected                                |
+| BK-12 | Cancellation approved           | Reservation released                            |
+| BK-13 | Invalid tracking credentials    | Access rejected                                 |
+| BK-14 | Adjacent non-overlapping slots  | Both accepted                                   |
+| BK-15 | Reschedule to occupied slot     | Rejected                                        |
+| BK-16 | Duplicate approval request      | No duplicate side effects                       |
 
 ## 9. Session Test Cases
 
@@ -167,19 +167,19 @@ End-to-end tests verify complete user journeys.
 
 ## 10. Payment Test Cases
 
-| ID | Scenario | Expected Result |
-|---|---|---|
-| PAY-01 | Valid payment verification | Payment recorded |
-| PAY-02 | Invalid payment signature | Rejected |
-| PAY-03 | Manipulated client amount | Rejected |
-| PAY-04 | Duplicate webhook | No duplicate payment |
-| PAY-05 | Failed payment | Failure recorded |
-| PAY-06 | Out-of-order webhook | Valid state preserved |
-| PAY-07 | Full refund | Correct refund recorded |
-| PAY-08 | Partial refund | Correct balance maintained |
-| PAY-09 | Excessive refund | Rejected |
-| PAY-10 | Concurrent refund requests | Refund limit preserved |
-| PAY-11 | Provider timeout | Reconciliation initiated |
+| ID     | Scenario                             | Expected Result            |
+| ------ | ------------------------------------ | -------------------------- |
+| PAY-01 | Valid payment verification           | Payment recorded           |
+| PAY-02 | Invalid payment signature            | Rejected                   |
+| PAY-03 | Manipulated client amount            | Rejected                   |
+| PAY-04 | Duplicate webhook                    | No duplicate payment       |
+| PAY-05 | Failed payment                       | Failure recorded           |
+| PAY-06 | Out-of-order webhook                 | Valid state preserved      |
+| PAY-07 | Full refund                          | Correct refund recorded    |
+| PAY-08 | Partial refund                       | Correct balance maintained |
+| PAY-09 | Excessive refund                     | Rejected                   |
+| PAY-10 | Concurrent refund requests           | Refund limit preserved     |
+| PAY-11 | Provider timeout                     | Reconciliation initiated   |
 | PAY-12 | Booking deposit plus session payment | Revenue not double-counted |
 
 ## 11. Membership Test Cases
