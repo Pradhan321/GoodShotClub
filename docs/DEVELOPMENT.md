@@ -509,8 +509,299 @@ ports:
 
 ### Next Development Session
 
-Phase 1 - Day 3: Backend Initialization
+## Phase 1 — Day 3: Backend Foundation
 
-Initialize the Express API application using Node.js and
-TypeScript, establish the backend folder structure and
-configure the initial application infrastructure.
+**Implementation date:** December 2, 2026
+
+**Implementation status:** Completed
+
+**Repository synchronization:** Pending
+
+### Objectives
+
+Establish a maintainable, secure, and extensible backend application foundation for the GoodShotClub platform.
+
+The backend foundation prepares the application for future database connectivity, authentication, booking management, membership management, payment processing, tournaments, and administrative operations.
+
+### Completed Implementation
+
+- [x] Initialize the backend workspace package.
+- [x] Install backend production and development dependencies.
+- [x] Configure TypeScript and native ECMAScript modules.
+- [x] Establish the modular monolith directory structure.
+- [x] Implement runtime environment validation using Zod.
+- [x] Configure Express application initialization.
+- [x] Separate Express application configuration from HTTP server initialization.
+- [x] Configure Helmet security middleware.
+- [x] Configure CORS origin allowlisting.
+- [x] Configure request body and URL-encoded parameter limits.
+- [x] Configure HTTP server timeouts.
+- [x] Implement structured application logging using Pino.
+- [x] Implement HTTP request logging using Pino HTTP.
+- [x] Implement server-generated request identifiers.
+- [x] Configure sensitive logging field redaction.
+- [x] Implement reusable application error classes.
+- [x] Implement centralized error handling.
+- [x] Implement unknown route handling.
+- [x] Implement standardized API response utilities.
+- [x] Implement pagination validation and metadata utilities.
+- [x] Implement application health endpoints.
+- [x] Implement liveness and readiness endpoints.
+- [x] Implement graceful shutdown handling.
+- [x] Verify development and production-mode execution.
+- [x] Resolve the reported critical dependency vulnerability.
+- [x] Harden pagination validation against unsafe offsets.
+- [x] Complete final monorepo verification.
+- [x] Create backend application documentation.
+
+### Backend Technology Versions
+
+| Technology     | Version |
+| -------------- | ------- |
+| Node.js        | 24.22.3 |
+| pnpm           | 10.10.0 |
+| TypeScript     | 6.0.3   |
+| Turborepo      | 2.11.13 |
+| Express        | 5.3.0   |
+| CORS           | 2.8.6   |
+| Helmet         | 8.3.0   |
+| dotenv         | 18.0.10 |
+| Zod            | 4.6.7   |
+| Pino           | 10.4.0  |
+| Pino HTTP      | 11.0.0  |
+| Pino Pretty    | 13.2.0  |
+| tsx            | 4.23.15 |
+| ESLint         | 10.16.0 |
+| @types/express | 5.0.6   |
+| @types/cors    | 2.8.19  |
+
+The committed lockfile records the resolved dependency versions.
+
+### Workspace Applications
+
+| Application       | Workspace package   | Local port     | Status      |
+| ----------------- | ------------------- | -------------- | ----------- |
+| Public website    | @goodshotclub/web   | 5173           | Initialized |
+| Admin dashboard   | @goodshotclub/admin | 5174           | Initialized |
+| Backend API       | @goodshotclub/api   | 5000           | Initialized |
+| Background worker | Not initialized     | Not applicable | Pending     |
+
+### Backend Development Workflow
+
+Start all initialized workspace applications:
+
+```bash
+pnpm dev
+```
+
+Start only the backend:
+
+```bash
+pnpm --filter @goodshotclub/api dev
+```
+
+Compile the backend:
+
+```bash
+pnpm --filter @goodshotclub/api build
+```
+
+Run the compiled backend:
+
+```bash
+pnpm --filter @goodshotclub/api start
+```
+
+Verify backend TypeScript types:
+
+```bash
+pnpm --filter @goodshotclub/api typecheck
+```
+
+Run backend lint checks:
+
+```bash
+pnpm --filter @goodshotclub/api lint
+```
+
+### Development Server Compatibility
+
+The initial backend development command used tsx watch mode.
+
+During integrated monorepo verification, the backend failed to start reliably when launched through Turborepo, although standalone execution succeeded.
+
+The development command was changed to:
+
+```bash
+node --watch --import tsx src/server.ts
+```
+
+This configuration successfully started the backend alongside the public website and admin dashboard.
+
+Automatic server restart following source file changes was also verified.
+
+The exact root cause of the original watcher behavior was not conclusively established. The current configuration is a verified workaround.
+
+Additional dependency-triggered watcher restarts were observed and should be monitored during future development.
+
+### Available API Endpoints
+
+| Method | Endpoint               | Purpose                             |
+| ------ | ---------------------- | ----------------------------------- |
+| GET    | `/`                    | API welcome and version information |
+| GET    | `/api/v1/health`       | Application health information      |
+| GET    | `/api/v1/health/live`  | Process liveness                    |
+| GET    | `/api/v1/health/ready` | Application readiness               |
+
+The current health implementation does not verify MongoDB or Redis connectivity.
+
+Both dependencies are reported as `not_configured` until their respective integrations are implemented.
+
+### Backend Security Configuration
+
+| Configuration                  | Current value      |
+| ------------------------------ | ------------------ |
+| JSON request body limit        | 100 KB             |
+| URL-encoded request body limit | 100 KB             |
+| URL-encoded parameter limit    | 100                |
+| CORS preflight cache duration  | 600 seconds        |
+| HTTP request timeout           | 30 seconds         |
+| HTTP headers timeout           | 15 seconds         |
+| HTTP keep-alive timeout        | 5 seconds          |
+| Graceful shutdown timeout      | 30 seconds         |
+| Production HSTS maximum age    | 31,536,000 seconds |
+
+HTTP request timeouts restrict request reception and do not establish a universal execution deadline for business operations.
+
+Production HTTPS, authentication, authorization, rate limiting, and additional security controls remain pending.
+
+### Pagination Configuration
+
+| Configuration             | Value   |
+| ------------------------- | ------- |
+| Default page              | 1       |
+| Default page limit        | 10      |
+| Maximum page limit        | 100     |
+| Maximum pagination offset | 100,000 |
+
+Pagination validation rejects invalid input types, non-positive integers, invalid numeric strings, unsafe offsets, and offsets exceeding the configured maximum.
+
+The maximum pagination offset is a provisional application-level safeguard. Cursor-based pagination may be introduced for large datasets when required.
+
+### Dependency Security Remediation
+
+During dependency verification, pnpm reported a critical vulnerability affecting cross-spawn version 7.0.6.
+
+The affected dependency was introduced through ESLint 10.16.0.
+
+ESLint's declared dependency range permitted the patched cross-spawn version 7.1.0.
+
+A scoped override was added to the root package configuration:
+
+```json
+{
+  "pnpm": {
+    "overrides": {
+      "eslint@10.16.0>cross-spawn": "7.1.0"
+    }
+  }
+}
+```
+
+The remediation was verified through:
+
+- Dependency hierarchy inspection.
+- Patched dependency installation.
+- Dependency security auditing.
+- ESLint execution.
+- TypeScript execution.
+- Workspace type checking.
+- Workspace lint checks.
+- Workspace production builds.
+- Frozen lockfile installation.
+
+The final dependency audit reported no known vulnerabilities.
+
+Security advisory:
+
+https://github.com/advisories/GHSA-ghv9-86vm-4v8m
+
+The scoped override should be reviewed during future ESLint upgrades.
+
+### Dependency Installation Policy
+
+The workspace continues to use pnpm 10.10.0.
+
+The esbuild installation script remains blocked by the package manager.
+
+TypeScript execution and frontend production builds succeeded in the existing local installation.
+
+A clean installation on an independent machine or CI runner remains necessary to verify whether additional build-script approval is required.
+
+Dependency installation scripts must not be approved indiscriminately.
+
+### Final Verification Results
+
+| Verification                        | Result                       |
+| ----------------------------------- | ---------------------------- |
+| Workspace formatting                | Passed                       |
+| Workspace type checking             | 3/3 successful               |
+| Workspace lint checks               | 3/3 successful               |
+| Workspace production builds         | 3/3 successful               |
+| Local Turborepo caching             | 9/9 cache hits               |
+| Pagination regression assertions    | 17/17 passed                 |
+| Dependency security audit           | No known vulnerabilities     |
+| Frozen lockfile installation        | Passed in existing workspace |
+| Temporary verification file cleanup | Passed                       |
+| Temporary route cleanup             | Passed                       |
+| Environment file protection         | Passed                       |
+| Git whitespace verification         | Passed                       |
+
+### Turborepo Performance
+
+The following measurements were recorded during final local monorepo verification.
+
+| Task      | Forced execution | Cached execution |
+| --------- | ---------------- | ---------------- |
+| Typecheck | 8.482 seconds    | 0.141 seconds    |
+| Lint      | 7.540 seconds    | 0.140 seconds    |
+| Build     | 9.923 seconds    | 0.301 seconds    |
+| Total     | 25.945 seconds   | 0.582 seconds    |
+
+All nine task executions succeeded during forced execution.
+
+All nine task results were subsequently retrieved from the local Turborepo cache.
+
+Remote caching remains disabled.
+
+These measurements represent a local development observation and are not guaranteed performance targets.
+
+### Verification Limitations
+
+The current verification process used manual HTTP requests and temporary automated assertion scripts.
+
+Permanent automated unit and integration test suites have not yet been established.
+
+Pagination regression assertions verified the utility directly. HTTP-level regression coverage remains pending.
+
+Graceful shutdown was verified through local Windows testing and controlled signal simulation. Native Linux SIGTERM behavior remains to be verified.
+
+The application has not yet been deployed to a production environment.
+
+### Remaining Foundation Work
+
+- [ ] Initialize shared workspace packages.
+- [ ] Initialize the background worker application.
+- [ ] Configure MongoDB connectivity.
+- [ ] Configure Redis connectivity.
+- [ ] Establish local infrastructure configuration.
+- [ ] Integrate dependency-aware readiness checks.
+- [ ] Integrate database and Redis shutdown cleanup.
+- [ ] Implement owner authentication and authorization.
+- [ ] Implement configurable two-factor authentication.
+- [ ] Establish permanent automated testing infrastructure.
+- [ ] Configure GitHub Actions continuous integration.
+- [ ] Verify independent clean dependency installation.
+- [ ] Establish production deployment configuration.
+
+The backend foundation is implemented, but the application is not yet ready for production launch.
