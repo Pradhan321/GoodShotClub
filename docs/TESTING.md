@@ -420,3 +420,622 @@ Pending:
 
 No application functionality is currently
 claimed as tested or production-ready.
+
+## Phase 1 — Day 3: Backend Foundation Verification
+
+**Verification date:** December 2, 2026
+
+**Implementation commit:** 40d835f
+
+**Verification status:** Passed for the defined Day 3 scope
+
+### 1. Testing Objectives
+
+The Day 3 verification process validates the correctness, stability, security, and maintainability of the backend application foundation.
+
+The verification scope includes:
+
+- Backend application initialization.
+- Runtime environment validation.
+- Development and production-mode execution.
+- HTTP security configuration.
+- Cross-origin resource sharing.
+- Structured logging.
+- Request identification.
+- Centralized error handling.
+- Standardized API responses.
+- Pagination validation.
+- Application health monitoring.
+- Graceful shutdown.
+- Dependency security.
+- Monorepo compatibility.
+
+The current verification process combines manual HTTP requests, temporary automated assertion scripts, command-line checks, and application log inspection.
+
+Permanent automated test suites will be established during the formal testing infrastructure stage.
+
+### 2. Testing Environment
+
+| Component                          | Version or configuration |
+| ---------------------------------- | ------------------------ |
+| Operating system                   | Windows                  |
+| Terminal                           | PowerShell               |
+| Node.js                            | 24.22.3                  |
+| pnpm                               | 10.10.0                  |
+| TypeScript                         | 6.0.3                    |
+| Turborepo                          | 2.11.13                  |
+| Express                            | 5.3.0                    |
+| ESLint                             | 10.16.0                  |
+| Public website port                | 5173                     |
+| Admin dashboard port               | 5174                     |
+| Backend API port                   | 5000                     |
+| Temporary verification server port | 5001                     |
+
+MongoDB and Redis were not connected during Day 3 verification.
+
+### 3. Environment Configuration Verification
+
+| Test case                          | Expected result                 | Result |
+| ---------------------------------- | ------------------------------- | ------ |
+| Valid environment configuration    | Application configuration loads | Passed |
+| Invalid port                       | Configuration rejected          | Passed |
+| Invalid runtime environment        | Configuration rejected          | Passed |
+| Invalid timezone                   | Configuration rejected          | Passed |
+| External environment override      | External value takes precedence | Passed |
+| Configuration immutability         | Configuration object is frozen  | Passed |
+| Sensitive configuration protection | Invalid values are not printed  | Passed |
+| Environment file Git protection    | Actual .env file ignored        | Passed |
+| Environment template tracking      | .env.example tracked            | Passed |
+
+Environment configuration validation prevents application initialization when required configuration is invalid.
+
+### 4. Application Startup Verification
+
+| Test case                              | Expected result                        | Result |
+| -------------------------------------- | -------------------------------------- | ------ |
+| Standalone backend development startup | API starts successfully                | Passed |
+| Integrated monorepo startup            | All three applications start           | Passed |
+| Backend source file modification       | Development server restarts            | Passed |
+| Compiled backend startup               | Application starts successfully        | Passed |
+| Port conflict                          | Startup fails with appropriate logging | Passed |
+| Production-mode execution              | Structured JSON logging enabled        | Passed |
+
+The initial tsx watch command did not reliably start the backend through Turborepo.
+
+The development command was changed to:
+
+```bash
+node --watch --import tsx src/server.ts
+```
+
+Integrated startup and automatic restart were successfully verified after this change.
+
+The original watcher issue was not conclusively diagnosed.
+
+### 5. HTTP Endpoint Verification
+
+| Method | Endpoint                           | Expected status | Result |
+| ------ | ---------------------------------- | --------------- | ------ |
+| GET    | `/`                                | 200             | Passed |
+| GET    | `/api/v1/health`                   | 200             | Passed |
+| GET    | `/api/v1/health/live`              | 200             | Passed |
+| GET    | `/api/v1/health/ready`             | 200             | Passed |
+| GET    | `/api/v1/unknown`                  | 404             | Passed |
+| GET    | `/__test/conflict` after cleanup   | 404             | Passed |
+| GET    | `/__test/pagination` after cleanup | 404             | Passed |
+| POST   | `/__test/created` after cleanup    | 404             | Passed |
+
+All permanent endpoints responded successfully during local verification.
+
+Temporary verification routes were removed from the application.
+
+### 6. HTTP Security Verification
+
+| Test case                     | Expected result                   | Result |
+| ----------------------------- | --------------------------------- | ------ |
+| Helmet security headers       | Security headers present          | Passed |
+| Express identification header | X-Powered-By absent               | Passed |
+| Production HSTS               | Strict-Transport-Security present | Passed |
+| Content Security Policy       | CSP header present                | Passed |
+| Content type protection       | X-Content-Type-Options present    | Passed |
+| Frame protection              | X-Frame-Options present           | Passed |
+| Oversized JSON payload        | HTTP 413                          | Passed |
+| Health response caching       | Cache-Control: no-store           | Passed |
+
+Production HSTS configuration was verified through response headers.
+
+Actual HTTPS termination and reverse proxy security remain untested.
+
+The security header checks do not constitute a complete penetration test.
+
+### 7. CORS Verification
+
+| Test case                   | Expected result                         | Result |
+| --------------------------- | --------------------------------------- | ------ |
+| Public website origin       | Origin permitted                        | Passed |
+| Admin dashboard origin      | Origin permitted                        | Passed |
+| Unrecognized browser origin | Access-control permission header absent | Passed |
+| Allowed preflight request   | Successful preflight response           | Passed |
+| Request identifier exposure | X-Request-ID exposed                    | Passed |
+
+Verified local origins:
+
+```text
+http://localhost:5173
+http://localhost:5174
+```
+
+Disallowed browser origins may still receive an HTTP response, but the browser cannot expose that response to the requesting application without the appropriate CORS permission.
+
+CORS verification does not establish authentication or authorization security.
+
+### 8. Structured Logging Verification
+
+| Test case                   | Expected result                           | Result |
+| --------------------------- | ----------------------------------------- | ------ |
+| Application startup logging | Startup information recorded              | Passed |
+| Development logging         | Human-readable output                     | Passed |
+| Production logging          | Structured JSON output                    | Passed |
+| Successful HTTP request     | Info-level log                            | Passed |
+| Client-side HTTP error      | Warning-level log                         | Passed |
+| Server-side HTTP error      | Error-level log                           | Passed |
+| Request duration            | Recorded in HTTP logs                     | Passed |
+| Query string exclusion      | Query parameters omitted from logged path | Passed |
+| Password redaction          | Sensitive value redacted                  | Passed |
+| Access token redaction      | Sensitive value redacted                  | Passed |
+| OTP redaction               | Sensitive value redacted                  | Passed |
+
+Sensitive information redaction was verified for selected configured fields.
+
+Redaction does not guarantee protection for sensitive values logged through arbitrary messages or unconfigured field paths.
+
+### 9. Request Identification Verification
+
+The HTTP logging middleware generates a unique server-side request identifier.
+
+The following correlation checks were performed:
+
+| Test case                    | Expected result                             | Result |
+| ---------------------------- | ------------------------------------------- | ------ |
+| Successful JSON response     | Request identifier present                  | Passed |
+| Error JSON response          | Request identifier present                  | Passed |
+| Response header              | X-Request-ID present                        | Passed |
+| Response body correlation    | Body identifier matches header              | Passed |
+| HTTP log correlation         | Log identifier matches response             | Passed |
+| Unexpected error correlation | Application error log matches request       | Passed |
+| HTTP 204 response            | Request identifier available through header | Passed |
+
+Request identification provides the foundation for future operational troubleshooting and monitoring.
+
+### 10. Centralized Error Handling Verification
+
+| Test case                     | HTTP status | Error code            | Result |
+| ----------------------------- | ----------- | --------------------- | ------ |
+| Unknown endpoint              | 404         | ROUTE_NOT_FOUND       | Passed |
+| Malformed JSON                | 400         | INVALID_JSON          | Passed |
+| Oversized payload             | 413         | PAYLOAD_TOO_LARGE     | Passed |
+| Resource conflict             | 409         | CONFLICT              | Passed |
+| Unauthorized request          | 401         | UNAUTHORIZED          | Passed |
+| Input validation failure      | 422         | VALIDATION_ERROR      | Passed |
+| Unexpected synchronous error  | 500         | INTERNAL_SERVER_ERROR | Passed |
+| Unexpected asynchronous error | 500         | INTERNAL_SERVER_ERROR | Passed |
+| Application not ready         | 503         | SERVICE_UNAVAILABLE   | Passed |
+
+Several error scenarios were exercised through temporary verification routes or a temporary test application.
+
+These checks validate error normalization and response behavior, not completed authentication or business functionality.
+
+Unexpected error responses were verified to exclude original private exception messages and stack traces.
+
+Temporary verification routes and scripts were removed after testing.
+
+### 11. Standardized API Response Verification
+
+| Test case                      | Expected result              | Result |
+| ------------------------------ | ---------------------------- | ------ |
+| Successful response            | Standard success envelope    | Passed |
+| Resource creation              | HTTP 201 response            | Passed |
+| Paginated response             | Data and pagination metadata | Passed |
+| Validation failure             | Standard error envelope      | Passed |
+| Empty response                 | HTTP 204 with no body        | Passed |
+| Request identifier consistency | Header and JSON body match   | Passed |
+
+Resource creation, pagination, and empty-response behavior were exercised using temporary verification endpoints.
+
+Permanent business endpoints using these response utilities remain pending.
+
+### 12. Pagination Regression Verification
+
+Pagination utilities were hardened to reject invalid input types, unsafe integer values, and excessive offsets.
+
+Current configuration:
+
+| Configuration             | Value   |
+| ------------------------- | ------- |
+| Default page              | 1       |
+| Default page limit        | 10      |
+| Maximum page limit        | 100     |
+| Maximum pagination offset | 100,000 |
+
+The following 17 regression assertions were executed against the pagination utilities.
+
+| ID      | Test case                 | Input or scenario                    | Expected result          | Result |
+| ------- | ------------------------- | ------------------------------------ | ------------------------ | ------ |
+| PAG-001 | Default pagination        | Empty query object                   | Page 1, limit 10, skip 0 | Passed |
+| PAG-002 | Numeric strings           | Page "2", limit "20"                 | Skip 20                  | Passed |
+| PAG-003 | Numeric values            | Page 3, limit 10                     | Skip 20                  | Passed |
+| PAG-004 | Maximum offset            | Page 1001, limit 100                 | Skip 100,000             | Passed |
+| PAG-005 | Zero page                 | Page 0                               | Rejected                 | Passed |
+| PAG-006 | Negative page             | Page -1                              | Rejected                 | Passed |
+| PAG-007 | Decimal page              | Page 1.5                             | Rejected                 | Passed |
+| PAG-008 | Excessive limit           | Limit 101                            | Rejected                 | Passed |
+| PAG-009 | Boolean page              | Page true                            | Rejected                 | Passed |
+| PAG-010 | Array page                | Page ["2"]                           | Rejected                 | Passed |
+| PAG-011 | Empty page                | Empty string                         | Rejected                 | Passed |
+| PAG-012 | Scientific notation       | Page "1e3"                           | Rejected                 | Passed |
+| PAG-013 | Excessive offset          | Page 1002, limit 100                 | Rejected                 | Passed |
+| PAG-014 | Unsafe integer offset     | Maximum safe integer page, limit 100 | Rejected                 | Passed |
+| PAG-015 | Pagination metadata       | Page 2, limit 10, total 45           | Correct metadata         | Passed |
+| PAG-016 | Empty collection metadata | Page 1, limit 10, total 0            | Zero total pages         | Passed |
+| PAG-017 | Invalid internal metadata | Page 0, limit 10, total 45           | RangeError               | Passed |
+
+**Regression result: 17 out of 17 assertions passed.**
+
+The final regression assertions verified pagination utilities directly.
+
+Earlier temporary HTTP endpoint checks verified pagination response behavior, but permanent HTTP-level regression coverage for the hardened implementation remains pending.
+
+The maximum offset of 100,000 is provisional and must be reviewed after database query performance testing.
+
+### 13. Health Monitoring Verification
+
+| Test case                        | Expected result         | Result |
+| -------------------------------- | ----------------------- | ------ |
+| Application health               | HTTP 200, healthy       | Passed |
+| Process liveness                 | HTTP 200, alive         | Passed |
+| Application readiness            | HTTP 200, ready         | Passed |
+| Application uptime               | Increases over time     | Passed |
+| Readiness state transition       | Ready to not ready      | Passed |
+| Readiness recovery               | Not ready to ready      | Passed |
+| Not-ready HTTP response          | HTTP 503                | Passed |
+| Liveness while not ready         | HTTP 200                | Passed |
+| MongoDB dependency state         | not_configured          | Passed |
+| Redis dependency state           | not_configured          | Passed |
+| Health response cache protection | Cache-Control: no-store | Passed |
+
+The current health checks verify application-level behavior.
+
+Actual MongoDB and Redis health checks will be introduced during infrastructure integration.
+
+### 14. Graceful Shutdown Verification
+
+Graceful shutdown verification covered normal termination, active request completion, and forced termination.
+
+| Test case                        | Expected result                                   | Result |
+| -------------------------------- | ------------------------------------------------- | ------ |
+| Normal shutdown                  | Shutdown completes successfully                   | Passed |
+| Application readiness transition | Application marked not ready                      | Passed |
+| HTTP server shutdown             | Listening port released                           | Passed |
+| Restart after shutdown           | Application starts successfully                   | Passed |
+| Active request completion        | Existing request allowed to complete              | Passed |
+| Shutdown timeout                 | Forced termination after approximately 30 seconds | Passed |
+| Controlled successful shutdown   | Exit code 0                                       | Passed |
+| Controlled forced shutdown       | Exit code 1                                       | Passed |
+
+A temporary verification server was used to test controlled shutdown behavior with delayed HTTP requests.
+
+The normal controlled shutdown test allowed an active request to complete before process termination.
+
+The forced shutdown test exceeded the configured shutdown timeout and terminated with a failure exit code.
+
+The client did not complete its delayed request successfully during forced shutdown.
+
+Windows console interruption behavior produced platform-specific process exit codes during interactive testing.
+
+Native Linux SIGTERM handling, upgraded connection cleanup, and external dependency cleanup remain pending.
+
+### 15. Dependency Security Verification
+
+A critical vulnerability affecting the cross-spawn dependency was reported during dependency auditing.
+
+The affected dependency was introduced through ESLint 10.16.0.
+
+Security advisory:
+
+https://github.com/advisories/GHSA-ghv9-86vm-4v8m
+
+A scoped pnpm override was introduced to resolve the dependency to version 7.1.0.
+
+```json
+{
+  "pnpm": {
+    "overrides": {
+      "eslint@10.16.0>cross-spawn": "7.1.0"
+    }
+  }
+}
+```
+
+Verification commands:
+
+```bash
+pnpm why cross-spawn -r
+pnpm audit
+pnpm exec eslint --version
+pnpm install --frozen-lockfile
+```
+
+| Verification                  | Result                       |
+| ----------------------------- | ---------------------------- |
+| Patched dependency resolution | Passed                       |
+| ESLint compatibility          | Passed                       |
+| TypeScript execution          | Passed                       |
+| Workspace type checking       | Passed                       |
+| Workspace lint checks         | Passed                       |
+| Workspace production builds   | Passed                       |
+| Frozen lockfile installation  | Passed in existing workspace |
+| Final dependency audit        | No known vulnerabilities     |
+
+The final audit result reflects the dependency advisory information available at the time of verification.
+
+It does not guarantee that the application is free from all security vulnerabilities.
+
+The scoped override should be reviewed during future ESLint upgrades.
+
+### 16. Monorepo Quality Verification
+
+The following commands were executed from the repository root:
+
+```bash
+pnpm format:check
+pnpm exec turbo run typecheck --force
+pnpm exec turbo run lint --force
+pnpm exec turbo run build --force
+```
+
+| Application     | Typecheck | Lint   | Build  |
+| --------------- | --------- | ------ | ------ |
+| Public website  | Passed    | Passed | Passed |
+| Admin dashboard | Passed    | Passed | Passed |
+| Backend API     | Passed    | Passed | Passed |
+
+All nine forced workspace tasks completed successfully.
+
+The background worker was not included because its workspace package had not yet been initialized.
+
+### 17. Turborepo Cache Verification
+
+The following commands were executed after successful forced task execution:
+
+```bash
+pnpm typecheck
+pnpm lint
+pnpm build
+```
+
+| Task      | Forced execution | Cached execution | Cache hits |
+| --------- | ---------------- | ---------------- | ---------- |
+| Typecheck | 8.482 seconds    | 0.141 seconds    | 3/3        |
+| Lint      | 7.540 seconds    | 0.140 seconds    | 3/3        |
+| Build     | 9.923 seconds    | 0.301 seconds    | 3/3        |
+| Total     | 25.945 seconds   | 0.582 seconds    | 9/9        |
+
+Local Turborepo caching successfully reused all nine task results.
+
+These measurements are local development observations rather than guaranteed performance targets.
+
+Remote caching remains disabled.
+
+### 18. Temporary Verification Cleanup
+
+The following temporary source files were removed:
+
+```text
+apps/api/src/config/env-check.ts
+apps/api/src/shutdown-check.ts
+apps/api/src/error-check.ts
+apps/api/src/pagination-check.ts
+```
+
+Associated compiled verification artifacts were also removed.
+
+Final verification confirmed:
+
+- All ten explicitly checked temporary source and compiled artifact paths were absent.
+- No temporary `/__test/` route references remained in backend TypeScript source files.
+- Previously exposed temporary verification routes returned HTTP 404.
+- Temporary environment overrides were removed.
+- The actual root environment file remained ignored by Git.
+- The environment configuration template remained tracked.
+
+### 19. Git Repository Verification
+
+The backend foundation implementation was committed using:
+
+```text
+feat(api): establish secure backend foundation
+```
+
+Commit identifier:
+
+```text
+40d835f
+```
+
+The following repository verification commands were executed:
+
+```bash
+git fetch origin
+git status
+git log -1 --oneline
+git rev-list --left-right --count HEAD...origin/main
+```
+
+Verification confirmed:
+
+- The active branch was main.
+- The local working tree was clean.
+- The local implementation commit matched origin/main.
+- The local branch was zero commits ahead and zero commits behind the remote branch.
+
+These results describe the backend implementation commit before the subsequent documentation updates.
+
+### 20. Repeatable Backend Verification Commands
+
+Install dependencies:
+
+```bash
+pnpm install --frozen-lockfile
+```
+
+Start the backend development server:
+
+```bash
+pnpm --filter @goodshotclub/api dev
+```
+
+Verify backend quality:
+
+```bash
+pnpm --filter @goodshotclub/api typecheck
+pnpm --filter @goodshotclub/api lint
+pnpm --filter @goodshotclub/api build
+```
+
+Run the compiled backend:
+
+```bash
+pnpm --filter @goodshotclub/api start
+```
+
+Verify application endpoints using PowerShell:
+
+```powershell
+Invoke-RestMethod -Uri "http://localhost:5000/"
+Invoke-RestMethod -Uri "http://localhost:5000/api/v1/health"
+Invoke-RestMethod -Uri "http://localhost:5000/api/v1/health/live"
+Invoke-RestMethod -Uri "http://localhost:5000/api/v1/health/ready"
+```
+
+Run workspace quality checks:
+
+```bash
+pnpm format:check
+pnpm typecheck
+pnpm lint
+pnpm build
+pnpm audit
+```
+
+Verify Git whitespace consistency:
+
+```bash
+git diff --check
+```
+
+These commands provide basic repeatable verification but do not reproduce every temporary assertion or failure simulation performed during Day 3.
+
+### 21. Planned Automated Testing Infrastructure
+
+The following directories have been established:
+
+```text
+apps/api/tests/
+├── integration/
+│   └── .gitkeep
+└── unit/
+    └── .gitkeep
+```
+
+The directories currently contain placeholders rather than permanent automated tests.
+
+Future testing infrastructure is expected to include:
+
+| Tool               | Planned responsibility              |
+| ------------------ | ----------------------------------- |
+| Vitest             | Unit and integration test execution |
+| Supertest          | HTTP API integration testing        |
+| Playwright         | Browser-based end-to-end testing    |
+| GitHub Actions     | Automated continuous integration    |
+| Coverage reporting | Automated test coverage measurement |
+
+Tool versions and configuration will be finalized during implementation.
+
+### 22. Planned Permanent Regression Coverage
+
+The temporary verification scenarios should be converted into repeatable automated test cases.
+
+Priority coverage includes:
+
+- Environment configuration validation.
+- Pagination input validation.
+- Pagination metadata generation.
+- Application error classes.
+- Error normalization.
+- Standardized API responses.
+- Health endpoint responses.
+- Request identifier correlation.
+- CORS behavior.
+- HTTP security headers.
+- Malformed request handling.
+- Unexpected asynchronous error handling.
+- Dependency-aware readiness.
+- Graceful shutdown behavior.
+
+Permanent tests should avoid exposing temporary verification routes in the production application.
+
+### 23. Known Testing Limitations
+
+The following limitations remain:
+
+- Permanent automated unit tests have not been implemented.
+- Permanent automated integration tests have not been implemented.
+- Automated test coverage has not been measured.
+- MongoDB connectivity has not been tested.
+- Redis connectivity has not been tested.
+- Database transaction behavior has not been tested.
+- Authentication and authorization have not been implemented or tested.
+- Native Linux SIGTERM behavior has not been verified.
+- WebSocket connection shutdown has not been verified.
+- Independent clean dependency installation remains pending.
+- The esbuild installation script remains blocked.
+- Production HTTPS termination has not been verified.
+- Load testing and performance benchmarking have not been performed.
+- Business-level concurrency and booking conflict tests remain pending.
+- Continuous integration has not been configured.
+- Production deployment has not been performed.
+
+The absence of known dependency vulnerabilities and successful local verification does not establish complete production readiness.
+
+### 24. Day 3 Acceptance Criteria
+
+| Acceptance criterion                   | Status                   |
+| -------------------------------------- | ------------------------ |
+| Backend workspace initialized          | Passed                   |
+| Backend development startup            | Passed                   |
+| Integrated monorepo startup            | Passed                   |
+| Compiled backend execution             | Passed                   |
+| Runtime configuration validation       | Passed                   |
+| HTTP security foundation               | Passed                   |
+| Structured logging                     | Passed                   |
+| Request identification                 | Passed                   |
+| Centralized error handling             | Passed                   |
+| Standardized API responses             | Passed                   |
+| Pagination regression assertions       | 17/17 passed             |
+| Health monitoring foundation           | Passed                   |
+| Graceful shutdown foundation           | Passed                   |
+| Workspace type checking                | 3/3 passed               |
+| Workspace lint checks                  | 3/3 passed               |
+| Workspace production builds            | 3/3 passed               |
+| Local Turborepo caching                | 9/9 cache hits           |
+| Dependency security audit              | No known vulnerabilities |
+| Temporary verification cleanup         | Passed                   |
+| Backend implementation synchronization | Passed                   |
+
+### 25. Verification Conclusion
+
+The GoodShotClub backend foundation satisfies the defined local implementation and verification requirements for Day 3.
+
+The application provides a verified foundation for subsequent database integration, authentication, business feature development, and automated testing infrastructure.
+
+Production readiness will be assessed separately after all required infrastructure, business functionality, security controls, and permanent verification mechanisms have been implemented.

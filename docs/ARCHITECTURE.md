@@ -544,3 +544,781 @@ Pending:
 - Authentication.
 - Automated tests.
 - Production deployment.
+
+## Phase 1 — Day 3: Implemented Backend Architecture
+
+**Last updated:** December 2, 2026
+
+**Implementation status:** Backend foundation implemented
+
+This section documents the implemented backend architecture. Previously documented architecture for future business modules and infrastructure remains part of the planned system design.
+
+### 1. Current System Architecture
+
+GoodShotClub uses a monorepo architecture managed through pnpm workspaces and Turborepo.
+
+The current system consists of three initialized applications:
+
+| Application       | Technology                   | Port           | Status      |
+| ----------------- | ---------------------------- | -------------- | ----------- |
+| Public website    | React, TypeScript, Vite      | 5173           | Initialized |
+| Admin dashboard   | React, TypeScript, Vite      | 5174           | Initialized |
+| Backend API       | Node.js, Express, TypeScript | 5000           | Initialized |
+| Background worker | Planned Node.js worker       | Not applicable | Pending     |
+
+The public website and admin dashboard are independently maintained frontend applications.
+
+The backend follows a modular monolith architecture, allowing business modules to remain logically separated while sharing a common application runtime.
+
+### 2. Logical System Overview
+
+```text
++-------------------+       +-------------------+
+| Public Website    |       | Admin Dashboard   |
+| React + Vite      |       | React + Vite      |
+| Port: 5173        |       | Port: 5174        |
++---------+---------+       +---------+---------+
+          |                           |
+          +-------------+-------------+
+                        |
+                  REST API / HTTP
+                        |
+              +---------v---------+
+              | GoodShotClub API  |
+              | Express + Node.js |
+              | Port: 5000        |
+              +---------+---------+
+                        |
+              +---------v---------+
+              | Business Modules  |
+              | Health implemented|
+              | Others planned    |
+              +---------+---------+
+                        |
+                 Future Integration
+                        |
+          +-------------+-------------+
+          |                           |
++---------v---------+       +---------v---------+
+| MongoDB           |       | Redis             |
+| Planned           |       | Planned           |
++-------------------+       +-------------------+
+```
+
+The diagram represents the intended communication architecture. Functional frontend-to-backend business integration has not yet been implemented.
+
+MongoDB and Redis are planned infrastructure dependencies and are not currently connected.
+
+### 3. Implemented Backend Directory Structure
+
+```text
+apps/api/
+├── src/
+│   ├── config/
+│   │   ├── cors.ts
+│   │   ├── env.ts
+│   │   └── helmet.ts
+│   ├── constants/
+│   │   ├── app.constants.ts
+│   │   ├── error.constants.ts
+│   │   ├── http.constants.ts
+│   │   ├── pagination.constants.ts
+│   │   ├── security.constants.ts
+│   │   └── server.constants.ts
+│   ├── database/
+│   │   └── .gitkeep
+│   ├── errors/
+│   │   ├── app.error.ts
+│   │   └── http.errors.ts
+│   ├── lib/
+│   │   └── logger.ts
+│   ├── middleware/
+│   │   ├── error.middleware.ts
+│   │   ├── http-logger.middleware.ts
+│   │   └── not-found.middleware.ts
+│   ├── modules/
+│   │   └── health/
+│   │       ├── health.controller.ts
+│   │       ├── health.routes.ts
+│   │       ├── health.service.ts
+│   │       └── health.types.ts
+│   ├── routes/
+│   │   └── index.ts
+│   ├── types/
+│   │   └── api-response.types.ts
+│   ├── utils/
+│   │   ├── api-response.ts
+│   │   ├── graceful-shutdown.ts
+│   │   └── pagination.ts
+│   ├── app.ts
+│   └── server.ts
+├── tests/
+│   ├── integration/
+│   │   └── .gitkeep
+│   └── unit/
+│       └── .gitkeep
+├── package.json
+├── tsconfig.json
+└── README.md
+```
+
+### 4. Architectural Responsibilities
+
+| Layer                    | Responsibility                                      |
+| ------------------------ | --------------------------------------------------- |
+| Configuration            | Environment validation and middleware configuration |
+| Constants                | Centralized application configuration values        |
+| Routes                   | Endpoint registration and request routing           |
+| Middleware               | Cross-cutting HTTP request processing               |
+| Controllers              | HTTP request and response coordination              |
+| Services                 | Business logic and application operations           |
+| Repositories             | Planned database access abstraction                 |
+| Database                 | Planned database connection management              |
+| Errors                   | Standardized application error definitions          |
+| Types                    | Shared backend type contracts                       |
+| Utilities                | Reusable application functionality                  |
+| Infrastructure libraries | Logging and future infrastructure integrations      |
+
+Business logic should remain independent of HTTP-specific request and response objects wherever practical.
+
+Controllers should delegate business operations to services rather than directly accessing database models.
+
+Repositories will be introduced when persistent business modules are implemented.
+
+### 5. Application and Server Separation
+
+The backend separates Express application configuration from HTTP server initialization.
+
+#### Application Layer
+
+File: `src/app.ts`
+
+Responsibilities:
+
+- Create the Express application.
+- Disable framework identification.
+- Register HTTP request logging.
+- Register security middleware.
+- Configure CORS.
+- Configure request body parsing.
+- Register application endpoints.
+- Register versioned API routes.
+- Register unknown route handling.
+- Register centralized error handling.
+- Export the configured Express application.
+
+#### Server Layer
+
+File: `src/server.ts`
+
+Responsibilities:
+
+- Create the Node.js HTTP server.
+- Configure HTTP server timeouts.
+- Register graceful shutdown handlers.
+- Handle server initialization failures.
+- Handle port conflicts.
+- Start listening on the configured port.
+- Record application startup information.
+
+This separation allows future integration tests to import the Express application without automatically starting a network listener.
+
+### 6. HTTP Request Lifecycle
+
+The current middleware and routing sequence is:
+
+```text
+Incoming HTTP Request
+          |
+          v
+HTTP Logging and Request Identification
+          |
+          v
+Helmet Security Middleware
+          |
+          v
+CORS Middleware
+          |
+          v
+JSON Body Parser
+          |
+          v
+URL-Encoded Body Parser
+          |
+          v
+Application Route Matching
+          |
+          v
+Feature Router
+          |
+          v
+Controller
+          |
+          v
+Service
+          |
+          v
+Standardized API Response
+          |
+          v
+Outgoing HTTP Response
+```
+
+Unknown routes are forwarded to the not-found middleware.
+
+Errors generated during request processing are forwarded to the centralized error middleware.
+
+The error middleware is registered after the application routes and not-found middleware.
+
+HTTP request completion is recorded by the HTTP logging middleware.
+
+Middleware may terminate a request early, including CORS preflight responses and request parsing failures.
+
+### 7. Planned Business Module Architecture
+
+Future business modules should follow a feature-oriented structure.
+
+Example:
+
+```text
+modules/
+└── bookings/
+    ├── booking.routes.ts
+    ├── booking.controller.ts
+    ├── booking.service.ts
+    ├── booking.repository.ts
+    ├── booking.model.ts
+    ├── booking.validation.ts
+    └── booking.types.ts
+```
+
+The intended business request flow is:
+
+```text
+Route
+  |
+  v
+Authentication and Authorization
+  |
+  v
+Request Validation
+  |
+  v
+Controller
+  |
+  v
+Service
+  |
+  v
+Repository
+  |
+  v
+Database
+```
+
+The booking module shown above is illustrative and has not yet been implemented.
+
+Authentication, authorization, repository abstraction, and persistent business models will be introduced during subsequent development stages.
+
+### 8. Environment Configuration Architecture
+
+Environment configuration is centralized in:
+
+```text
+src/config/env.ts
+```
+
+The backend loads environment configuration from the root `.env` file and validates supported variables using Zod.
+
+Configuration precedence:
+
+```text
+Externally supplied environment variables
+                    |
+                    v
+Root .env file values
+                    |
+                    v
+Schema-defined defaults
+                    |
+                    v
+Zod runtime validation
+                    |
+                    v
+Frozen configuration object
+```
+
+Externally supplied environment variables are not overwritten by dotenv.
+
+A missing root `.env` file is permitted when all required configuration is supplied through other environment sources.
+
+Invalid configuration prevents successful application initialization.
+
+Validation failures identify invalid configuration fields without printing their sensitive values.
+
+Application modules should consume validated configuration through the centralized environment module rather than independently parsing environment variables.
+
+Database, Redis, authentication, and external service configuration validation will be extended when those integrations are implemented.
+
+### 9. Security Architecture
+
+The current security foundation includes:
+
+| Security mechanism                | Implementation                |
+| --------------------------------- | ----------------------------- |
+| HTTP security headers             | Helmet                        |
+| Cross-origin restrictions         | Configured origin allowlist   |
+| Framework identification          | Express X-Powered-By disabled |
+| JSON body restrictions            | 100 KB                        |
+| URL-encoded body restrictions     | 100 KB                        |
+| URL-encoded parameter limit       | 100                           |
+| HTTP request timeout              | 30 seconds                    |
+| HTTP headers timeout              | 15 seconds                    |
+| HTTP keep-alive timeout           | 5 seconds                     |
+| CORS preflight cache duration     | 600 seconds                   |
+| Production HSTS maximum age       | 31,536,000 seconds            |
+| Runtime configuration validation  | Zod                           |
+| Sensitive logging field redaction | Pino                          |
+| Unexpected error protection       | Generic client-facing errors  |
+
+Allowed browser origins are derived from the configured public website and admin application URLs.
+
+Credentialed CORS requests are enabled for allowed origins.
+
+CORS is a browser security mechanism and does not replace authentication, authorization, or network-level access controls.
+
+The HTTP request timeout governs request reception rather than providing a universal execution deadline for business operations.
+
+Production HSTS is enabled by configuration, but actual HTTPS termination must be provided through deployment infrastructure.
+
+The following security mechanisms remain planned:
+
+- Owner authentication.
+- Role and permission enforcement.
+- Access and refresh token management.
+- Secure authentication cookies.
+- Configurable two-factor authentication.
+- CSRF protection.
+- Rate limiting.
+- Audit logging for administrative actions.
+- Production HTTPS and reverse proxy configuration.
+- Secrets management and credential rotation.
+
+### 10. Structured Logging Architecture
+
+Application logging is implemented using Pino.
+
+HTTP request logging is implemented using Pino HTTP.
+
+```text
+Application Components
+          |
+          v
+Centralized Pino Logger
+          |
+          +----------------------+
+          |                      |
+          v                      v
+Development Logs          Production Logs
+Human-readable format     Structured JSON
+```
+
+The centralized logger includes application identity, application version, runtime environment, timestamps, and configured log severity.
+
+HTTP request logging includes:
+
+- Server-generated request identifier.
+- HTTP method.
+- Request path.
+- Response status code.
+- Response duration.
+
+Query strings are excluded from HTTP request path logging.
+
+Configured sensitive fields are redacted, including authentication headers, cookies, passwords, tokens, and one-time passwords.
+
+Redaction is based on configured field paths. Developers must avoid logging sensitive information through unprotected fields or arbitrary message strings.
+
+Production log aggregation, alerting, distributed tracing, and long-term log retention remain planned.
+
+### 11. Request Correlation Architecture
+
+Each request processed by the HTTP logging middleware receives a server-generated UUID.
+
+```text
+Incoming Request
+       |
+       v
+Generate Request UUID
+       |
+       +-----------------------+
+       |                       |
+       v                       v
+HTTP Request Logs       X-Request-ID Header
+       |                       |
+       v                       v
+Application Error Logs  Standard JSON Response
+```
+
+The same request identifier is used to correlate HTTP request logs, application error logs, and standardized API responses.
+
+Client-provided request identifiers are not used as trusted server-generated identifiers.
+
+Distributed correlation across future worker jobs and external services will require additional propagation mechanisms.
+
+### 12. Centralized Error Handling Architecture
+
+The backend defines a reusable application error class and specialized HTTP error classes.
+
+```text
+Request Processing Error
+          |
+          v
+Centralized Error Middleware
+          |
+          +--------------------------+
+          |                          |
+          v                          v
+Recognized Error              Unexpected Error
+          |                          |
+          v                          v
+Normalized Status             Generic HTTP 500
+and Application Code          Error Response
+          |                          |
+          +------------+-------------+
+                       |
+                       v
+Standardized Error Response
+```
+
+Recognized error categories include:
+
+- Application-defined errors.
+- Zod validation errors.
+- Malformed JSON errors.
+- Oversized request payloads.
+- Unsupported request encodings.
+- Invalid or incomplete request bodies.
+- Unknown application routes.
+
+Unexpected errors return a generic client-facing response and are recorded through structured logging.
+
+Express 5 forwards rejected promises from asynchronous route handlers into the error-handling pipeline.
+
+Detached asynchronous operations and background jobs require their own error-handling mechanisms.
+
+The current error normalization maps Zod errors to HTTP 422. Future modules must distinguish client-input validation failures from internal data validation failures where necessary.
+
+Application error messages must be safe for client exposure.
+
+### 13. Standardized Response Architecture
+
+Reusable API response utilities are maintained in:
+
+```text
+src/utils/api-response.ts
+```
+
+Shared response type definitions are maintained in:
+
+```text
+src/types/api-response.types.ts
+```
+
+Implemented response utilities:
+
+| Utility       | Responsibility                                          |
+| ------------- | ------------------------------------------------------- |
+| sendSuccess   | Standard successful JSON response                       |
+| sendCreated   | HTTP 201 resource creation response                     |
+| sendPaginated | Successful collection response with pagination metadata |
+| sendError     | Standardized error response                             |
+| sendNoContent | HTTP 204 response without a body                        |
+
+Standardized responses provide consistent response contracts across future feature modules.
+
+HTTP status codes represent transport-level outcomes, while application error codes provide machine-readable application-level information.
+
+HTTP 204 responses do not contain JSON bodies.
+
+### 14. Pagination Architecture
+
+Pagination validation and metadata generation are centralized in:
+
+```text
+src/utils/pagination.ts
+```
+
+Pagination configuration constants are maintained in:
+
+```text
+src/constants/pagination.constants.ts
+```
+
+Current configuration:
+
+| Configuration      | Value   |
+| ------------------ | ------- |
+| Default page       | 1       |
+| Default page limit | 10      |
+| Maximum page limit | 100     |
+| Maximum offset     | 100,000 |
+
+Pagination processing:
+
+```text
+Incoming Pagination Parameters
+              |
+              v
+Zod Input Validation
+              |
+              v
+Safe Integer and Offset Validation
+              |
+              v
+Validated Page, Limit and Skip
+              |
+              v
+Future Repository Query
+              |
+              v
+Pagination Metadata Generation
+              |
+              v
+Standardized Paginated Response
+```
+
+Pagination inputs accept positive integers and digit-only numeric strings.
+
+Unsafe integer values and offsets exceeding the configured maximum are rejected.
+
+The offset limit is a provisional performance safeguard and must be reviewed after database integration and query performance testing.
+
+Cursor-based pagination may be introduced for large collections.
+
+No persistent paginated business endpoint has been implemented yet.
+
+### 15. Health Monitoring Architecture
+
+The health module is the first implemented feature module.
+
+```text
+modules/health/
+├── health.routes.ts
+├── health.controller.ts
+├── health.service.ts
+└── health.types.ts
+```
+
+The health module exposes three endpoints:
+
+| Endpoint               | Responsibility                       |
+| ---------------------- | ------------------------------------ |
+| `/api/v1/health`       | Application-level health information |
+| `/api/v1/health/live`  | Process liveness                     |
+| `/api/v1/health/ready` | Application readiness                |
+
+Liveness determines whether the application process can respond to HTTP requests.
+
+Readiness determines whether the application is currently marked as accepting traffic.
+
+The readiness service maintains an application lifecycle state that can be changed during shutdown.
+
+MongoDB and Redis dependency states currently return `not_configured`.
+
+Dependency-aware readiness will be introduced when database and cache connectivity are implemented.
+
+Health responses are configured with `Cache-Control: no-store`.
+
+### 16. Graceful Shutdown Architecture
+
+Graceful shutdown is implemented in:
+
+```text
+src/utils/graceful-shutdown.ts
+```
+
+Supported process signals:
+
+- SIGINT
+- SIGTERM
+
+Shutdown sequence:
+
+```text
+Shutdown Signal Received
+           |
+           v
+Check Existing Shutdown State
+           |
+           v
+Mark Application as Not Ready
+           |
+           v
+Start 30-Second Shutdown Timer
+           |
+           v
+Stop Accepting New HTTP Connections
+           |
+           v
+Allow Active Requests to Complete
+           |
+           v
+Execute Optional Cleanup Handler
+           |
+           v
+Complete Shutdown Successfully
+```
+
+If the shutdown timeout is exceeded, the server attempts to close active HTTP connections and forces process termination with a failure exit code.
+
+Duplicate shutdown signals are guarded against initiating another shutdown sequence.
+
+Future cleanup handlers will manage:
+
+- MongoDB connections.
+- Redis connections.
+- Background worker resources.
+- Real-time communication connections.
+- Other application infrastructure resources.
+
+The current timeout covers the registered HTTP shutdown and cleanup sequence. Additional handling may be required for leaked process handles and upgraded connections such as WebSockets.
+
+Native Linux SIGTERM behavior remains to be verified.
+
+### 17. TypeScript and Build Architecture
+
+The backend uses TypeScript with native ECMAScript modules.
+
+| Configuration             | Value        |
+| ------------------------- | ------------ |
+| Runtime                   | Node.js 24.x |
+| TypeScript target         | ES2023       |
+| Module system             | NodeNext     |
+| Module resolution         | NodeNext     |
+| Source directory          | src          |
+| Build output directory    | dist         |
+| Source maps               | Enabled      |
+| Incremental compilation   | Enabled      |
+| Emit on compilation error | Disabled     |
+
+The backend extends the root TypeScript configuration to maintain consistent strictness rules across the monorepo.
+
+Relative TypeScript imports use JavaScript file extensions to support native ESM execution after compilation.
+
+Development execution uses:
+
+```bash
+node --watch --import tsx src/server.ts
+```
+
+Production-mode execution uses:
+
+```bash
+node dist/server.js
+```
+
+The backend is compiled using the TypeScript compiler.
+
+### 18. Monorepo Task Orchestration
+
+Turborepo manages workspace-level development and verification tasks.
+
+Implemented workspace commands include:
+
+| Command           | Purpose                        |
+| ----------------- | ------------------------------ |
+| pnpm dev          | Start initialized applications |
+| pnpm typecheck    | Run workspace type checking    |
+| pnpm lint         | Run workspace lint checks      |
+| pnpm build        | Build initialized applications |
+| pnpm format       | Format supported project files |
+| pnpm format:check | Verify project formatting      |
+
+Local Turborepo caching has been verified across the public website, admin dashboard, and backend API.
+
+Remote caching remains disabled.
+
+Permanent automated test execution will be integrated into the workspace task pipeline during the testing infrastructure stage.
+
+### 19. Dependency Security Architecture
+
+Workspace dependencies are managed through pnpm and the committed lockfile.
+
+A scoped dependency override currently resolves ESLint's cross-spawn dependency to version 7.1.0.
+
+```json
+{
+  "pnpm": {
+    "overrides": {
+      "eslint@10.16.0>cross-spawn": "7.1.0"
+    }
+  }
+}
+```
+
+The override addresses the reported dependency vulnerability without introducing an unnecessary direct application dependency.
+
+The override must be reviewed during future ESLint upgrades.
+
+Dependency security auditing is performed using:
+
+```bash
+pnpm audit
+```
+
+The final Day 3 dependency audit reported no known vulnerabilities.
+
+The esbuild installation script remains blocked. Local execution and production builds succeeded, but independent clean-install verification remains pending.
+
+### 20. Architectural Implementation Status
+
+| Component                      | Status      |
+| ------------------------------ | ----------- |
+| Monorepo architecture          | Implemented |
+| Public frontend foundation     | Implemented |
+| Admin frontend foundation      | Implemented |
+| Backend application foundation | Implemented |
+| Modular backend structure      | Implemented |
+| Runtime environment validation | Implemented |
+| HTTP security foundation       | Implemented |
+| Structured logging             | Implemented |
+| Request correlation            | Implemented |
+| Centralized error handling     | Implemented |
+| Standardized API responses     | Implemented |
+| Pagination utilities           | Implemented |
+| Health monitoring foundation   | Implemented |
+| Graceful shutdown foundation   | Implemented |
+| MongoDB connectivity           | Pending     |
+| Redis connectivity             | Pending     |
+| Background worker              | Pending     |
+| Shared workspace packages      | Pending     |
+| Owner authentication           | Pending     |
+| Business feature modules       | Pending     |
+| Permanent automated testing    | Pending     |
+| Continuous integration         | Pending     |
+| Production infrastructure      | Pending     |
+
+### 21. Architecture Decisions and Limitations
+
+The following architectural decisions have been established during backend foundation development:
+
+| Decision                                       | Rationale                                                          |
+| ---------------------------------------------- | ------------------------------------------------------------------ |
+| Modular monolith                               | Reduce operational complexity while maintaining feature boundaries |
+| Separate application and server initialization | Improve maintainability and integration testability                |
+| Native ECMAScript modules                      | Maintain compatibility with modern Node.js                         |
+| Zod runtime validation                         | Validate external input and configuration                          |
+| Pino structured logging                        | Establish consistent operational logging                           |
+| Centralized response utilities                 | Maintain predictable API contracts                                 |
+| Server-generated request identifiers           | Support request correlation                                        |
+| Offset-based pagination with limits            | Establish reusable pagination safeguards                           |
+| Separate liveness and readiness endpoints      | Support future infrastructure health management                    |
+| Graceful shutdown                              | Support controlled application termination                         |
+| Scoped dependency override                     | Apply targeted dependency security remediation                     |
+
+These decisions establish the initial backend foundation and may be refined as the application evolves.
+
+The current implementation has been verified locally but is not yet production-ready.
+
+Database transaction behavior, infrastructure failure recovery, production deployment, permanent automated testing, and business-level security controls remain outside the completed Day 3 implementation scope.

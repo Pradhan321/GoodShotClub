@@ -505,3 +505,553 @@ All endpoints are currently planned.
 Detailed request schemas, response schemas,
 authorization rules and OpenAPI specifications
 will be added alongside implementation.
+
+## Phase 1 — Day 3: Implemented API Foundation
+
+**Last updated:** December 2, 2026
+
+**Implementation status:** Backend foundation implemented
+
+This section documents the currently implemented API behavior. Where earlier planned specifications differ from the implemented foundation, this section describes the current behavior. Future business endpoints remain planned until explicitly implemented.
+
+### 1. API Configuration
+
+| Configuration           | Value                 |
+| ----------------------- | --------------------- |
+| Service name            | GoodShotClub API      |
+| Application version     | 0.1.0                 |
+| API version             | v1                    |
+| Local base URL          | http://localhost:5000 |
+| Versioned API prefix    | /api/v1               |
+| Default response format | JSON                  |
+| Character encoding      | UTF-8                 |
+
+Production API URLs will be configured during the deployment phase.
+
+### 2. Implemented Endpoints
+
+| Method | Endpoint               | Authentication | Status      |
+| ------ | ---------------------- | -------------- | ----------- |
+| GET    | `/`                    | Not required   | Implemented |
+| GET    | `/api/v1/health`       | Not required   | Implemented |
+| GET    | `/api/v1/health/live`  | Not required   | Implemented |
+| GET    | `/api/v1/health/ready` | Not required   | Implemented |
+
+All business-related endpoints remain planned.
+
+### 3. Standard Success Response
+
+Successful API responses use the following structure:
+
+```json
+{
+  "success": true,
+  "message": "Request completed successfully",
+  "data": {},
+  "requestId": "550e8400-e29b-41d4-a716-446655440000"
+}
+```
+
+| Field     | Type    | Description                               |
+| --------- | ------- | ----------------------------------------- |
+| success   | boolean | Always true for successful JSON responses |
+| message   | string  | Human-readable response message           |
+| data      | generic | Endpoint-specific response data           |
+| requestId | string  | Server-generated request identifier       |
+| meta      | object  | Optional response metadata                |
+
+The response data structure depends on the requested endpoint.
+
+### 4. Standard Error Response
+
+```json
+{
+  "success": false,
+  "message": "Request validation failed",
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "details": [
+      {
+        "field": "page",
+        "message": "Invalid field value"
+      }
+    ]
+  },
+  "requestId": "550e8400-e29b-41d4-a716-446655440000"
+}
+```
+
+| Field         | Type    | Description                                   |
+| ------------- | ------- | --------------------------------------------- |
+| success       | boolean | Always false for standardized error responses |
+| message       | string  | Human-readable error message                  |
+| error.code    | string  | Machine-readable application error code       |
+| error.details | array   | Optional field-level error details            |
+| requestId     | string  | Request correlation identifier                |
+
+Unexpected internal errors return a generic message instead of exposing internal exception details or stack traces.
+
+### 5. HTTP Status Codes
+
+The backend defines reusable constants for the following HTTP status codes.
+
+| Status | Name                   | Purpose                                    |
+| ------ | ---------------------- | ------------------------------------------ |
+| 200    | OK                     | Successful request                         |
+| 201    | Created                | Successful resource creation               |
+| 204    | No Content             | Successful request without a response body |
+| 400    | Bad Request            | Invalid or malformed request               |
+| 401    | Unauthorized           | Authentication required                    |
+| 403    | Forbidden              | Insufficient permissions                   |
+| 404    | Not Found              | Resource or endpoint not found             |
+| 405    | Method Not Allowed     | Unsupported HTTP method                    |
+| 409    | Conflict               | Resource or business-state conflict        |
+| 413    | Payload Too Large      | Request exceeds configured limits          |
+| 415    | Unsupported Media Type | Unsupported request encoding or media type |
+| 422    | Unprocessable Entity   | Request validation failure                 |
+| 429    | Too Many Requests      | Request rate limit exceeded                |
+| 500    | Internal Server Error  | Unexpected application failure             |
+| 503    | Service Unavailable    | Application or service unavailable         |
+
+Defining a status code does not mean every corresponding business behavior has already been implemented.
+
+Authentication, authorization, rate limiting, and dedicated method-not-allowed handling remain pending.
+
+### 6. Application Error Codes
+
+| Error code             | Intended HTTP status |
+| ---------------------- | -------------------- |
+| BAD_REQUEST            | 400                  |
+| INVALID_JSON           | 400                  |
+| UNAUTHORIZED           | 401                  |
+| FORBIDDEN              | 403                  |
+| NOT_FOUND              | 404                  |
+| ROUTE_NOT_FOUND        | 404                  |
+| CONFLICT               | 409                  |
+| PAYLOAD_TOO_LARGE      | 413                  |
+| UNSUPPORTED_MEDIA_TYPE | 415                  |
+| VALIDATION_ERROR       | 422                  |
+| TOO_MANY_REQUESTS      | 429                  |
+| INTERNAL_SERVER_ERROR  | 500                  |
+| SERVICE_UNAVAILABLE    | 503                  |
+
+Application error codes provide a stable machine-readable contract for frontend error handling.
+
+Some error codes are reserved for future feature modules.
+
+### 7. API Welcome Endpoint
+
+**Method:** GET
+
+**Path:** `/`
+
+**Authentication:** Not required
+
+**Success status:** 200 OK
+
+Example response:
+
+```json
+{
+  "success": true,
+  "message": "Welcome to GoodShotClub API",
+  "data": {
+    "version": "0.1.0",
+    "apiPrefix": "/api/v1"
+  },
+  "requestId": "550e8400-e29b-41d4-a716-446655440000"
+}
+```
+
+### 8. Application Health Endpoint
+
+**Method:** GET
+
+**Path:** `/api/v1/health`
+
+**Authentication:** Not required
+
+**Success status:** 200 OK
+
+Example response:
+
+```json
+{
+  "success": true,
+  "message": "Application is healthy",
+  "data": {
+    "status": "healthy",
+    "service": "GoodShotClub API",
+    "version": "0.1.0",
+    "timestamp": "2026-12-02T12:00:00.000Z",
+    "uptime": 120
+  },
+  "requestId": "550e8400-e29b-41d4-a716-446655440000"
+}
+```
+
+The uptime value represents the application process uptime in whole seconds.
+
+The current health endpoint reports application-level health and does not independently verify external dependencies.
+
+### 9. Liveness Endpoint
+
+**Method:** GET
+
+**Path:** `/api/v1/health/live`
+
+**Authentication:** Not required
+
+**Success status:** 200 OK
+
+Example response:
+
+```json
+{
+  "success": true,
+  "message": "Application is alive",
+  "data": {
+    "status": "alive",
+    "timestamp": "2026-12-02T12:00:00.000Z"
+  },
+  "requestId": "550e8400-e29b-41d4-a716-446655440000"
+}
+```
+
+The liveness endpoint determines whether the application process can respond to HTTP requests.
+
+Liveness does not depend on database or Redis availability.
+
+### 10. Readiness Endpoint
+
+**Method:** GET
+
+**Path:** `/api/v1/health/ready`
+
+**Authentication:** Not required
+
+**Success status:** 200 OK
+
+Example response:
+
+```json
+{
+  "success": true,
+  "message": "Application is ready",
+  "data": {
+    "status": "ready",
+    "timestamp": "2026-12-02T12:00:00.000Z",
+    "dependencies": {
+      "mongodb": "not_configured",
+      "redis": "not_configured"
+    }
+  },
+  "requestId": "550e8400-e29b-41d4-a716-446655440000"
+}
+```
+
+Supported dependency status values:
+
+- `up`
+- `down`
+- `not_configured`
+
+MongoDB and Redis currently return `not_configured` because their integrations have not yet been implemented.
+
+When the application is marked as not ready to accept traffic, the readiness endpoint returns HTTP 503.
+
+Example response:
+
+```json
+{
+  "success": false,
+  "message": "Application is not ready to accept traffic",
+  "error": {
+    "code": "SERVICE_UNAVAILABLE"
+  },
+  "requestId": "550e8400-e29b-41d4-a716-446655440000"
+}
+```
+
+Dependency-aware readiness checks will be implemented during database infrastructure integration.
+
+All three health endpoints configure the following response header:
+
+```http
+Cache-Control: no-store
+```
+
+### 11. Request Identification
+
+Every request processed by the HTTP logging middleware receives a server-generated UUID.
+
+The request identifier is returned in the response header:
+
+```http
+X-Request-ID: 550e8400-e29b-41d4-a716-446655440000
+```
+
+Standard JSON responses also include the same identifier in the `requestId` field.
+
+Request identifiers support:
+
+- Application log correlation.
+- HTTP request troubleshooting.
+- Error investigation.
+- Future operational monitoring.
+- Customer support investigations.
+
+Incoming client-provided request identifiers are not trusted as the application's generated request identifier.
+
+### 12. Pagination
+
+Reusable pagination utilities are implemented for future collection endpoints.
+
+#### Query Parameters
+
+| Parameter | Type             | Default | Validation              |
+| --------- | ---------------- | ------- | ----------------------- |
+| page      | Positive integer | 1       | Minimum 1; safe integer |
+| limit     | Positive integer | 10      | Minimum 1; maximum 100  |
+
+The maximum permitted pagination offset is 100,000.
+
+#### Offset Calculation
+
+```text
+skip = (page - 1) * limit
+```
+
+The calculated offset must be a safe integer and must not exceed the configured maximum.
+
+The pagination validator accepts positive integer numbers and digit-only numeric strings.
+
+Invalid input includes:
+
+- Zero or negative values.
+- Decimal values.
+- Boolean values.
+- Array values.
+- Empty strings.
+- Scientific notation strings.
+- Limits greater than 100.
+- Unsafe integer values or offsets.
+- Offsets greater than 100,000.
+
+Invalid pagination input produces a Zod validation error, which the centralized error middleware maps to HTTP 422 when used within the HTTP request lifecycle.
+
+#### Paginated Response
+
+Illustrative future collection response:
+
+```json
+{
+  "success": true,
+  "message": "Resources retrieved successfully",
+  "data": [
+    {
+      "id": "resource-1"
+    },
+    {
+      "id": "resource-2"
+    }
+  ],
+  "requestId": "550e8400-e29b-41d4-a716-446655440000",
+  "meta": {
+    "pagination": {
+      "page": 1,
+      "limit": 2,
+      "totalItems": 45,
+      "totalPages": 23,
+      "hasNextPage": true,
+      "hasPreviousPage": false
+    }
+  }
+}
+```
+
+#### Pagination Metadata
+
+| Field           | Type    | Description                                               |
+| --------------- | ------- | --------------------------------------------------------- |
+| page            | number  | Current requested page                                    |
+| limit           | number  | Maximum items per page                                    |
+| totalItems      | number  | Total matching records                                    |
+| totalPages      | number  | Total available pages                                     |
+| hasNextPage     | boolean | Whether a subsequent page exists                          |
+| hasPreviousPage | boolean | Whether a previous page exists for a non-empty collection |
+
+Total pages are calculated as:
+
+```text
+totalPages = ceil(totalItems / limit)
+```
+
+An empty collection has zero total pages.
+
+The maximum offset is a provisional performance safeguard. Cursor-based pagination may be introduced for large datasets.
+
+No permanent paginated business endpoint is currently exposed.
+
+### 13. Resource Creation and Empty Responses
+
+The response utility supports HTTP 201 for successful resource creation.
+
+HTTP 204 responses contain no response body.
+
+The request identifier remains available through the `X-Request-ID` response header.
+
+Permanent business endpoints using these response utilities will be implemented in future development stages.
+
+### 14. Unknown Route Handling
+
+Requests to unknown endpoints return HTTP 404.
+
+Example response:
+
+```json
+{
+  "success": false,
+  "message": "The requested endpoint does not exist",
+  "error": {
+    "code": "ROUTE_NOT_FOUND"
+  },
+  "requestId": "550e8400-e29b-41d4-a716-446655440000"
+}
+```
+
+Temporary development verification routes are not included in the application.
+
+### 15. Malformed JSON Handling
+
+Malformed JSON request bodies return HTTP 400.
+
+Example response:
+
+```json
+{
+  "success": false,
+  "message": "Request body contains invalid JSON",
+  "error": {
+    "code": "INVALID_JSON"
+  },
+  "requestId": "550e8400-e29b-41d4-a716-446655440000"
+}
+```
+
+### 16. Unexpected Internal Errors
+
+Unexpected application errors return HTTP 500.
+
+```json
+{
+  "success": false,
+  "message": "An unexpected error occurred",
+  "error": {
+    "code": "INTERNAL_SERVER_ERROR"
+  },
+  "requestId": "550e8400-e29b-41d4-a716-446655440000"
+}
+```
+
+Internal exception messages and stack traces are not exposed to clients.
+
+The server records structured error information associated with the request identifier.
+
+### 17. Request Security Configuration
+
+| Configuration                  | Current value |
+| ------------------------------ | ------------- |
+| JSON request body limit        | 100 KB        |
+| URL-encoded request body limit | 100 KB        |
+| URL-encoded parameter limit    | 100           |
+| HTTP request timeout           | 30 seconds    |
+| HTTP headers timeout           | 15 seconds    |
+| HTTP keep-alive timeout        | 5 seconds     |
+| CORS preflight cache duration  | 600 seconds   |
+| Graceful shutdown timeout      | 30 seconds    |
+
+The HTTP request timeout governs request reception rather than establishing a universal business-operation execution deadline.
+
+### 18. Cross-Origin Resource Sharing
+
+Allowed browser origins are derived from the configured `WEB_URL` and `ADMIN_URL` environment variables.
+
+Default local development origins:
+
+```text
+http://localhost:5173
+http://localhost:5174
+```
+
+Configured HTTP methods:
+
+```text
+GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD
+```
+
+Configured allowed request headers:
+
+```text
+Content-Type
+Authorization
+X-Request-ID
+```
+
+Exposed response header:
+
+```text
+X-Request-ID
+```
+
+Credentialed cross-origin requests are enabled for allowed origins.
+
+Requests without an Origin header are permitted by the CORS configuration.
+
+Disallowed browser origins do not receive the corresponding access-control permission header. CORS does not provide authentication or prevent direct non-browser HTTP requests.
+
+### 19. API Logging
+
+HTTP request logging records:
+
+- Request identifier.
+- HTTP method.
+- Request path without query string.
+- Response status code.
+- Response duration.
+
+HTTP request log severity is determined by the response status and error state.
+
+| Response category    | Typical log level |
+| -------------------- | ----------------- |
+| Successful responses | info              |
+| Client errors        | warn              |
+| Server errors        | error             |
+
+Configured sensitive fields are redacted from structured logs.
+
+Development logging uses human-readable formatting, while production logging uses structured JSON.
+
+### 20. Implementation Boundaries
+
+The following capabilities are not yet implemented:
+
+- Owner authentication and authorization.
+- Access and refresh token lifecycle.
+- Two-factor authentication.
+- Rate limiting.
+- CSRF protection.
+- MongoDB connectivity.
+- Redis connectivity.
+- Booking management endpoints.
+- Customer management endpoints.
+- Membership endpoints.
+- Payment processing endpoints.
+- Tournament endpoints.
+- Administrative reporting endpoints.
+- OpenAPI documentation generation.
+- Permanent automated API integration tests.
+
+The current implementation establishes the common API foundation required by these future modules.
+
+All examples in this section use illustrative request identifiers, timestamps, uptime values, and resource data. They do not represent persisted production records.
