@@ -5,7 +5,6 @@ import { getApplicationHealth, getLiveness, getReadiness } from './health.servic
 import { sendSuccess, sendError } from '../../utils/api-response.js';
 
 import { HTTP_STATUS } from '../../constants/http.constants.js';
-
 import { ERROR_CODE } from '../../constants/error.constants.js';
 
 export const getHealthController: RequestHandler = (_req, res) => {
@@ -20,10 +19,10 @@ export const getLivenessController: RequestHandler = (_req, res) => {
   sendSuccess(res, 'Application is alive', getLiveness());
 };
 
-export const getReadinessController: RequestHandler = (_req, res) => {
+export const getReadinessController: RequestHandler = async (_req, res) => {
   res.setHeader('Cache-Control', 'no-store');
 
-  const readiness = getReadiness();
+  const readiness = await getReadiness();
 
   if (readiness.status === 'not_ready') {
     sendError(res, {

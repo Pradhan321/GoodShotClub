@@ -1,6 +1,6 @@
 export type HealthStatus = 'healthy' | 'unhealthy';
 
-export type DependencyStatus = 'up' | 'down' | 'not_configured';
+export type DependencyStatus = 'up' | 'down';
 
 export interface HealthDependencies {
   mongodb: DependencyStatus;

@@ -1039,3 +1039,78 @@ The GoodShotClub backend foundation satisfies the defined local implementation a
 The application provides a verified foundation for subsequent database integration, authentication, business feature development, and automated testing infrastructure.
 
 Production readiness will be assessed separately after all required infrastructure, business functionality, security controls, and permanent verification mechanisms have been implemented.
+
+## Day 4 — Infrastructure Verification Report
+
+**Verification date:** December 19–20, 2026
+
+### Infrastructure tests
+
+| Test                                 | Result |
+| ------------------------------------ | ------ |
+| Docker Compose configuration         | Passed |
+| MongoDB container health             | Passed |
+| Redis container health               | Passed |
+| MongoDB replica set primary election | Passed |
+| Redis PING                           | Passed |
+| Redis SET, GET and DEL               | Passed |
+| MongoDB application connectivity     | Passed |
+| Redis application connectivity       | Passed |
+
+### Failure and recovery tests
+
+| Scenario                      | Health | Liveness | Readiness |
+| ----------------------------- | ------ | -------- | --------- |
+| Normal operation              | 200    | 200      | 200       |
+| Redis unavailable             | 200    | 200      | 503       |
+| Redis recovered               | 200    | 200      | 200       |
+| MongoDB unavailable           | 200    | 200      | 503       |
+| MongoDB recovered             | 200    | 200      | 200       |
+| Both dependencies unavailable | 200    | 200      | 503       |
+| Both dependencies recovered   | 200    | 200      | 200       |
+
+The API remained running throughout the tested runtime dependency outages.
+
+### Startup failure tests
+
+| Scenario                           | Exit code | HTTP port available |
+| ---------------------------------- | --------- | ------------------- |
+| MongoDB unavailable during startup | 1         | No                  |
+| Redis unavailable during startup   | 1         | No                  |
+
+Both scenarios completed connection cleanup.
+
+### MongoDB transaction tests
+
+| Scenario                     | Result |
+| ---------------------------- | ------ |
+| Transaction commit           | Passed |
+| Transaction rollback         | Passed |
+| Multiple-operation rollback  | Passed |
+| Temporary collection removal | Passed |
+
+### Graceful shutdown
+
+The compiled API successfully handled SIGINT, closed the HTTP server, released MongoDB and Redis connections and released port 5000.
+
+Database containers remained healthy after application shutdown.
+
+### Code quality verification
+
+| Check                        | Result                         |
+| ---------------------------- | ------------------------------ |
+| Frozen lockfile installation | Passed                         |
+| Prettier                     | Passed                         |
+| TypeScript                   | 3/3 tasks passed               |
+| ESLint                       | 3/3 tasks passed               |
+| Production build             | 3/3 tasks passed               |
+| pnpm audit                   | No known vulnerabilities found |
+| Environment file protection  | Passed                         |
+| Temporary test file cleanup  | Passed                         |
+| Git whitespace validation    | Passed                         |
+
+### Verification limitations
+
+These results represent manual local development verification.
+
+Permanent automated integration tests, concurrent booking tests, production load testing, authenticated database connections, backup restoration testing and deployment verification remain pending.

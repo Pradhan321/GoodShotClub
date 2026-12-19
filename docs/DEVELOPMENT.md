@@ -70,30 +70,30 @@ This is a planning estimate, not a fixed deadline.
 
 ### Day 2: Frontend Initialization
 
-- [ ] Initialize public React application.
-- [ ] Initialize admin React application.
-- [ ] Configure Vite.
-- [ ] Configure application TypeScript settings.
-- [ ] Configure Tailwind CSS.
-- [ ] Configure React linting rules.
-- [ ] Configure workspace scripts.
-- [ ] Configure development ports.
-- [ ] Run applications simultaneously.
-- [ ] Verify production builds.
-- [ ] Test Turborepo caching.
-- [ ] Commit changes.
+- [x] Initialize public React application.
+- [x] Initialize admin React application.
+- [x] Configure Vite.
+- [x] Configure application TypeScript settings.
+- [x] Configure Tailwind CSS.
+- [x] Configure React linting rules.
+- [x] Configure workspace scripts.
+- [x] Configure development ports.
+- [x] Run applications simultaneously.
+- [x] Verify production builds.
+- [x] Test Turborepo caching.
+- [x] Commit changes.
 
 ### Remaining Foundation Tasks
 
-- [ ] Initialize Express backend.
-- [ ] Initialize background worker.
-- [ ] Initialize shared packages.
-- [ ] Configure shared validation.
-- [ ] Configure shared UI components.
-- [ ] Configure environment validation.
-- [ ] Configure MongoDB.
-- [ ] Configure MongoDB replica set.
-- [ ] Configure Redis.
+- [x] Initialize Express backend.
+- [x] Initialize background worker.
+- [x] Initialize shared packages.
+- [x] Configure shared validation.
+- [x] Configure shared UI components.
+- [x] Configure environment validation.
+- [x] Configure MongoDB.
+- [x] Configure MongoDB replica set.
+- [x] Configure Redis.
 - [ ] Configure BullMQ.
 - [ ] Configure Docker Compose.
 - [ ] Configure centralized error handling.
@@ -805,3 +805,95 @@ The application has not yet been deployed to a production environment.
 - [ ] Establish production deployment configuration.
 
 The backend foundation is implemented, but the application is not yet ready for production launch.
+
+## Day 4 — Local Database Infrastructure
+
+**Implementation date:** December 19–20, 2026
+
+### Infrastructure versions
+
+| Component     | Version |
+| ------------- | ------- |
+| MongoDB       | 8.0.40  |
+| MongoDB Shell | 2.14.4  |
+| Redis         | 7.4.12  |
+| Mongoose      | 9.13.6  |
+| ioredis       | 5.11.1  |
+
+### Start local infrastructure
+
+Execute from the monorepo root:
+
+```powershell
+docker compose -f infrastructure/docker/compose.yaml up -d
+docker compose -f infrastructure/docker/compose.yaml ps
+```
+
+### First-time MongoDB replica set initialization
+
+Open the MongoDB shell:
+
+```powershell
+docker exec -it goodshotclub-mongodb mongosh
+```
+
+Initialize the replica set only when using a fresh, uninitialized MongoDB volume:
+
+```javascript
+rs.initiate({
+  _id: 'rs0',
+  members: [{ _id: 0, host: 'localhost:27017' }],
+});
+```
+
+Verify primary availability:
+
+```javascript
+db.hello().isWritablePrimary;
+```
+
+Expected result: `true`.
+
+Exit the MongoDB shell before executing additional PowerShell commands.
+
+### Environment configuration
+
+Configure the root `.env` file with the local database connection strings:
+
+```dotenv
+MONGODB_URI=mongodb://localhost:27017/goodshotclub?replicaSet=rs0&directConnection=true
+REDIS_URL=redis://127.0.0.1:6379
+```
+
+The root `.env` file must remain ignored by Git. Use `.env.example` as the tracked configuration template.
+
+### Start the development environment
+
+```powershell
+pnpm dev
+```
+
+To start only the API:
+
+```powershell
+pnpm --filter @goodshotclub/api dev
+```
+
+### Stop local infrastructure
+
+```powershell
+docker compose -f infrastructure/docker/compose.yaml stop
+```
+
+Named Docker volumes preserve database data across normal container restarts.
+
+Do not use `docker compose down -v` unless permanent deletion of local infrastructure data is explicitly intended.
+
+### Development limitations
+
+- MongoDB uses a single-node replica set.
+- MongoDB and Redis are accessible through loopback-bound host ports.
+- Local database authentication is disabled.
+- Docker images use release-series tags rather than immutable digests.
+- The current replica set hostname is intended for an API running on the host machine.
+- This configuration is not suitable for direct production deployment.

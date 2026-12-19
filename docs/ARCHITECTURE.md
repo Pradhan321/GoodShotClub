@@ -1322,3 +1322,87 @@ These decisions establish the initial backend foundation and may be refined as t
 The current implementation has been verified locally but is not yet production-ready.
 
 Database transaction behavior, infrastructure failure recovery, production deployment, permanent automated testing, and business-level security controls remain outside the completed Day 3 implementation scope.
+
+## Day 4 — Database Infrastructure Architecture
+
+### Infrastructure topology
+
+```mermaid
+flowchart TD
+    WEB[Public Web Application]
+    ADMIN[Admin Application]
+    API[Express REST API]
+    DB[MongoDB Replica Set rs0]
+    REDIS[Redis]
+    MV[MongoDB Named Volumes]
+    RV[Redis Named Volume]
+
+    WEB --> API
+    ADMIN --> API
+    API --> DB
+    API --> REDIS
+    DB --> MV
+    REDIS --> RV
+```
+
+### Database responsibilities
+
+MongoDB is the authoritative persistence layer for business data, including customers, resources, bookings, payments, memberships and operational records.
+
+Redis provides infrastructure for future caching, rate limiting, temporary application state and background job processing.
+
+Redis must not become the authoritative source of booking or payment records.
+
+### Connection management
+
+Database connections are managed through dedicated modules:
+
+- `apps/api/src/database/mongodb.ts`
+- `apps/api/src/database/redis.ts`
+- `apps/api/src/database/index.ts`
+
+Connection configuration is centralized in the environment configuration and database constants modules.
+
+### Application startup lifecycle
+
+1. Validate environment configuration.
+2. Initialize MongoDB.
+3. Initialize Redis.
+4. Complete database initialization.
+5. Start accepting HTTP requests.
+
+A required dependency initialization failure prevents HTTP server startup. Partially initialized connections are cleaned up, and the process exits with a non-zero exit code.
+
+### Runtime dependency recovery
+
+The API remains alive during temporary database outages.
+
+MongoDB and Redis connections recover automatically under the tested local container restart scenarios.
+
+Redis uses incremental retry delays with a maximum delay of 5 seconds.
+
+### Health semantics
+
+- General health describes application process health.
+- Liveness determines whether the application process is responsive.
+- Readiness determines whether the application can accept traffic based on lifecycle and dependency availability.
+
+Readiness returns HTTP 503 when a required dependency is unavailable and HTTP 200 after recovery.
+
+### Graceful shutdown
+
+The application stops accepting traffic, closes the HTTP server and releases database connections during graceful shutdown.
+
+### Transaction strategy
+
+MongoDB replica set transactions support atomic business operations.
+
+The booking engine will additionally implement resource-level concurrency control and overlapping reservation detection.
+
+Transaction support alone does not prevent double bookings.
+
+### Production considerations
+
+Production infrastructure requires authenticated connections, encrypted transport, managed database availability, backups, monitoring and tested recovery procedures.
+
+The local single-node replica set does not provide high availability.

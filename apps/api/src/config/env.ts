@@ -23,6 +23,16 @@ const httpUrlSchema = z.url({
   protocol: /^https?$/,
 });
 
+const mongodbUriSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .refine((value) => /^mongodb(?:\+srv)?:\/\/\S+$/.test(value), 'Invalid MongoDB connection URI');
+
+const redisUrlSchema = z.url({
+  protocol: /^rediss?$/,
+});
+
 const environmentSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
 
@@ -47,6 +57,9 @@ const environmentSchema = z.object({
   WEB_URL: httpUrlSchema,
   ADMIN_URL: httpUrlSchema,
   API_URL: httpUrlSchema,
+
+  MONGODB_URI: mongodbUriSchema,
+  REDIS_URL: redisUrlSchema,
 
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });

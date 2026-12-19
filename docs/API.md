@@ -1055,3 +1055,61 @@ The following capabilities are not yet implemented:
 The current implementation establishes the common API foundation required by these future modules.
 
 All examples in this section use illustrative request identifiers, timestamps, uptime values, and resource data. They do not represent persisted production records.
+
+## Day 4 — Dependency-Aware Health Endpoints
+
+### GET /api/v1/health
+
+Reports application process health.
+
+Returns HTTP 200 while the application process is healthy, including during the tested database outage scenarios.
+
+### GET /api/v1/health/live
+
+Reports application liveness.
+
+Returns HTTP 200 while the application remains responsive.
+
+### GET /api/v1/health/ready
+
+Reports application readiness based on application lifecycle and required database availability.
+
+#### Successful response — HTTP 200
+
+```json
+{
+  "success": true,
+  "message": "Application is ready",
+  "data": {
+    "status": "ready",
+    "timestamp": "2026-12-19T18:45:43.634Z",
+    "dependencies": {
+      "mongodb": "up",
+      "redis": "up"
+    }
+  },
+  "requestId": "<generated-request-id>"
+}
+```
+
+#### Dependency unavailable — HTTP 503
+
+```json
+{
+  "success": false,
+  "message": "Application is not ready to accept traffic",
+  "error": {
+    "code": "SERVICE_UNAVAILABLE"
+  },
+  "requestId": "<generated-request-id>"
+}
+```
+
+### Behaviour
+
+- Readiness requires both MongoDB and Redis.
+- Runtime dependency outages do not automatically terminate the API process.
+- Readiness recovers after required dependencies become available again.
+- Startup dependency failures prevent HTTP server initialization.
+- Health responses use the `Cache-Control: no-store` header.
+- Connection strings, credentials and internal database errors must not be exposed in public health responses.

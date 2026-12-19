@@ -1121,3 +1121,62 @@ Actual Mongoose schemas, field types, validation,
 required fields, indexes, transaction boundaries
 and migration procedures will be finalized
 and tested during implementation.
+
+## Day 4 — Database Infrastructure Implementation
+
+### MongoDB configuration
+
+| Property       | Value                   |
+| -------------- | ----------------------- |
+| Server version | 8.0.40                  |
+| ODM            | Mongoose 9.13.6         |
+| Database       | goodshotclub            |
+| Replica set    | rs0                     |
+| Local topology | Single-node replica set |
+| Host port      | 27017                   |
+| Persistence    | Docker named volumes    |
+
+### Redis configuration
+
+| Property                | Value               |
+| ----------------------- | ------------------- |
+| Server version          | 7.4.12              |
+| Client                  | ioredis 5.11.1      |
+| Host port               | 6379                |
+| Append-only persistence | Enabled             |
+| Append fsync policy     | everysec            |
+| Maximum memory policy   | noeviction          |
+| Persistence             | Docker named volume |
+
+### Persistent volumes
+
+- `goodshotclub_mongodb_data`
+- `goodshotclub_mongodb_config`
+- `goodshotclub_redis_data`
+
+### Transaction verification
+
+MongoDB transaction support was manually verified using an isolated temporary collection.
+
+The following scenarios passed:
+
+1. Committed document insertion.
+2. Aborted document insertion.
+3. Atomic rollback of an update and an insertion within the same transaction.
+4. Temporary collection cleanup.
+
+### Data consistency requirements
+
+MongoDB remains the authoritative data store.
+
+Future booking transactions must enforce resource-level concurrency control before checking overlapping reservations.
+
+Financial operations must use integer monetary values and appropriate idempotency controls.
+
+Redis persistence does not replace authoritative database storage or independent backups.
+
+### Implementation status
+
+Database connectivity, connection lifecycle management and transaction support are implemented.
+
+Business collections, Mongoose schemas, indexes, migrations and production backup procedures remain to be implemented.
