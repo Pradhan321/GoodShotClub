@@ -897,3 +897,56 @@ Do not use `docker compose down -v` unless permanent deletion of local infrastru
 - Docker images use release-series tags rather than immutable digests.
 - The current replica set hostname is intended for an API running on the host machine.
 - This configuration is not suitable for direct production deployment.
+
+## Owner Account Provisioning
+
+The owner account is provisioned through the internal API CLI.
+
+Run from the repository root:
+
+    pnpm --filter @goodshotclub/api owner:create
+
+The command accepts owner provisioning data as JSON through standard input.
+
+Use secure PowerShell input to collect passwords.
+Do not place passwords directly in terminal command arguments,
+source code or committed configuration files.
+
+Only one owner account can exist.
+
+### Authentication Environment Variables
+
+| Variable                | Purpose                      |
+| ----------------------- | ---------------------------- |
+| JWT_ACCESS_SECRET       | Access token signing secret  |
+| JWT_REFRESH_SECRET      | Refresh token signing secret |
+| JWT_ACCESS_TTL_SECONDS  | Access token lifetime        |
+| JWT_REFRESH_TTL_SECONDS | Refresh token lifetime       |
+
+Access and refresh signing secrets must be independently generated
+64-byte random values represented as hexadecimal strings.
+
+Default token lifetimes:
+
+- Access token: 900 seconds.
+- Refresh token: 604800 seconds.
+
+Environment secrets must remain in the ignored local .env file.
+
+### Local Authentication Testing
+
+The API runs on http://localhost:5000.
+
+The admin application runs on http://localhost:5174.
+
+Authentication mutation requests must include:
+
+- Origin: http://localhost:5174
+- X-CSRF-Protection: 1
+
+PowerShell WebRequestSession objects may retain previously supplied
+HTTP headers. Use isolated sessions when testing missing headers.
+
+Do not print authentication cookies, JWT values or password hashes.
+
+Redis login rate limiting keys should expire naturally after testing.

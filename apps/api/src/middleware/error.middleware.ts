@@ -1,14 +1,13 @@
 import type { ErrorRequestHandler } from 'express';
 import { ZodError } from 'zod';
+import { Error as MongooseError } from 'mongoose';
+
 import { sendError } from '../utils/api-response.js';
-
 import { AppError } from '../errors/app.error.js';
-
 import { HTTP_STATUS } from '../constants/http.constants.js';
-
 import { ERROR_CODE } from '../constants/error.constants.js';
-
 import { logger } from '../lib/logger.js';
+import { env } from '../config/env.js';
 
 function normalizeError(error: unknown): AppError {
   if (error instanceof AppError) {
@@ -79,9 +78,24 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, req, res, next
     return;
   }
 
-  const normalizedError = normalizeError(error);
-
   const requestId = String(req.id ?? 'unknown');
+
+  // Development-only Mongoose validation diagnostics.
+  if (env.NODE_ENV === 'development' && error instanceof MongooseError.ValidationError) {
+    logger.error(
+      {
+        requestId,
+        validationFields: Object.entries(error.errors).map(([field, issue]) => ({
+          field,
+          kind: issue.kind,
+          errorName: issue.name,
+        })),
+      },
+      'Mongoose document validation failed',
+    );
+  }
+
+  const normalizedError = normalizeError(error);
 
   const isUnexpected =
     !(error instanceof AppError) && normalizedError.code === ERROR_CODE.INTERNAL_SERVER_ERROR;

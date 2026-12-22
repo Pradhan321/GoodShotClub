@@ -1114,3 +1114,92 @@ Database containers remained healthy after application shutdown.
 These results represent manual local development verification.
 
 Permanent automated integration tests, concurrent booking tests, production load testing, authenticated database connections, backup restoration testing and deployment verification remain pending.
+
+## Day 5 - Owner Authentication Verification
+
+Verification date: 23 December 2026 (IST)
+
+Environment: Local Windows development environment with Docker,
+MongoDB, Redis and the GoodShotClub API.
+
+### Implementation Checks
+
+- Shared package compilation: PASS
+- Validation package compilation: PASS
+- API TypeScript typecheck: PASS
+- API ESLint verification: PASS
+- API production compilation: PASS
+- Argon2id password hashing and verification: PASS
+- Duplicate owner provisioning rejection: PASS
+- JWT token generation and verification: PASS
+- Access and refresh token type isolation: PASS
+
+### Authentication API Tests
+
+| Test                                     | Result |
+| ---------------------------------------- | ------ |
+| Unknown owner credentials rejected       | PASS   |
+| Invalid login payload rejected           | PASS   |
+| Public registration endpoint unavailable | PASS   |
+| Valid owner login                        | PASS   |
+| Authentication cookies issued            | PASS   |
+| HttpOnly cookie attributes               | PASS   |
+| Cookie paths and expiration              | PASS   |
+| Authenticated owner profile              | PASS   |
+| MongoDB session persistence              | PASS   |
+| Refresh token hash format                | PASS   |
+| Refresh token rotation                   | PASS   |
+| Absolute session expiration preserved    | PASS   |
+| Missing CSRF header rejected             | PASS   |
+| Invalid CSRF header rejected             | PASS   |
+| Untrusted origin rejected                | PASS   |
+| Old refresh token reuse rejected         | PASS   |
+| Compromised session revoked              | PASS   |
+| Logout clears authentication cookies     | PASS   |
+| Logout revokes database session          | PASS   |
+| Revoked access token rejected            | PASS   |
+| Revoked refresh token rejected           | PASS   |
+| Login rate limit enforced                | PASS   |
+| Redis rate counter and TTL verified      | PASS   |
+
+### Dependency Failure Tests
+
+| Test                                        | Expected | Actual |
+| ------------------------------------------- | -------- | ------ |
+| Login during Redis failure                  | 503      | 503    |
+| API liveness during Redis failure           | 200      | 200    |
+| API readiness during Redis failure          | 503      | 503    |
+| Redis recovery                              | PONG     | PONG   |
+| API readiness after recovery                | 200      | 200    |
+| Login after recovery with active rate limit | 429      | 429    |
+
+### Final Database State
+
+- Owner accounts: 1
+- Active owner accounts: 1
+- Active authentication sessions: 0
+- Sessions revoked by token reuse: 1
+- Sessions revoked by logout: 1
+- Required owner indexes: Verified
+- Required session indexes: Verified
+
+### Issues Resolved During Testing
+
+1. Mongoose immutable role validation error during owner login.
+
+   Replaced full-document save with a targeted conditional update.
+   Successful login was verified without removing immutable role protection.
+
+2. Unexpected successful request during missing-CSRF-header testing.
+
+   PowerShell retained headers from previous authenticated requests.
+   An isolated session containing the current refresh cookie confirmed
+   that missing CSRF protection correctly returns HTTP 403.
+
+### Testing Limitations
+
+These results represent local manual and temporary-script verification.
+
+Production HTTPS, browser cookie enforcement, actual token expiration,
+concurrent refresh requests, account-level throttling and automated
+regression tests require additional verification.

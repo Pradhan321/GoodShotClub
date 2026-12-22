@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
 import { sendSuccess } from './utils/api-response.js';
 import apiRouter from './routes/index.js';
 
@@ -44,7 +45,7 @@ app.use(
     parameterLimit: URL_ENCODED_PARAMETER_LIMIT,
   }),
 );
-
+app.use(cookieParser());
 // Application information
 app.get('/', (_req, res) => {
   sendSuccess(res, `Welcome to ${APP_NAME}`, {

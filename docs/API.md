@@ -1113,3 +1113,87 @@ Reports application readiness based on application lifecycle and required databa
 - Startup dependency failures prevent HTTP server initialization.
 - Health responses use the `Cache-Control: no-store` header.
 - Connection strings, credentials and internal database errors must not be exposed in public health responses.
+
+## Implemented Owner Authentication API
+
+Base path: `/api/v1/auth`
+
+Authentication is restricted to the club owner.
+Public customers are not required to create authentication accounts.
+
+### Authentication Endpoints
+
+| Method | Endpoint      | Authentication                     | Description                      |
+| ------ | ------------- | ---------------------------------- | -------------------------------- |
+| POST   | /auth/login   | Public with CSRF protection        | Authenticate owner               |
+| POST   | /auth/refresh | Refresh cookie and CSRF protection | Rotate token pair                |
+| POST   | /auth/logout  | CSRF protection                    | Revoke session and clear cookies |
+| GET    | /auth/me      | Access cookie                      | Retrieve authenticated owner     |
+
+### Login Request
+
+Content-Type: application/json
+
+    {
+      "email": "owner@example.com",
+      "password": "owner-password"
+    }
+
+Successful authentication returns the owner profile.
+Access and refresh tokens are delivered through HttpOnly cookies
+and are not included in the JSON response.
+
+### Authentication Cookies
+
+| Cookie            | Lifetime              | Path         |
+| ----------------- | --------------------- | ------------ |
+| gsc_access_token  | 15 minutes by default | /api/v1      |
+| gsc_refresh_token | 7 days by default     | /api/v1/auth |
+
+Cookie security attributes:
+
+- HttpOnly enabled.
+- SameSite Strict.
+- Secure enabled in production.
+- Host-only cookies.
+
+### CSRF Protection
+
+Authentication mutation endpoints require:
+
+- Origin matching the configured admin application origin.
+- X-CSRF-Protection header with the value 1.
+
+Requests with missing or invalid CSRF protection are rejected.
+
+### Login Rate Limiting
+
+- Maximum five login requests per IP address per 15-minute window.
+- Redis-backed atomic request counter.
+- Successful and unsuccessful login requests count toward the limit.
+- Excess requests return HTTP 429.
+- Redis unavailability causes login requests to fail closed with HTTP 503.
+
+### Authentication Error Responses
+
+| HTTP Status | Description                                           |
+| ----------- | ----------------------------------------------------- |
+| 401         | Invalid credentials, invalid token or revoked session |
+| 403         | Invalid origin or CSRF protection                     |
+| 422         | Invalid request payload                               |
+| 429         | Login rate limit exceeded                             |
+| 503         | Authentication dependency unavailable                 |
+
+### Refresh Token Rotation
+
+Every successful refresh issues a new token pair.
+
+The previous refresh token becomes invalid.
+Reuse of an invalidated refresh token revokes the affected session.
+
+Refresh operations do not extend the original absolute session expiration.
+
+### Logout
+
+Logout revokes the associated database session and clears authentication
+cookies. Tokens belonging to a revoked session cannot restore authentication.

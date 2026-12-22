@@ -17,7 +17,7 @@ export const corsOptions: CorsOptions = {
 
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'],
 
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-ID'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-ID', 'X-CSRF-Protection'],
 
   exposedHeaders: ['X-Request-ID'],
 

@@ -1406,3 +1406,81 @@ Transaction support alone does not prevent double bookings.
 Production infrastructure requires authenticated connections, encrypted transport, managed database availability, backups, monitoring and tested recovery procedures.
 
 The local single-node replica set does not provide high availability.
+
+## Implemented Authentication Architecture
+
+The authentication module follows a layered modular monolith architecture.
+
+### Components
+
+- Authentication routes
+- Authentication controllers
+- Authentication service
+- Password service
+- JWT token service
+- Session service
+- Owner and session models
+- Authentication middleware
+- Owner authorization middleware
+- CSRF protection middleware
+- Redis-backed login rate limiting middleware
+- Authentication cookie utilities
+
+### Shared Workspace Packages
+
+@​goodshotclub/shared:
+
+- Authentication constants
+- Owner roles and account statuses
+- Shared authentication types
+- Password policy constants
+
+@​goodshotclub/validation:
+
+- Owner provisioning validation
+- Login request validation
+- Shared Zod schemas
+
+### Authentication Security
+
+- Argon2id password hashing.
+- Separate access and refresh JWT signing secrets.
+- JWT issuer, audience, expiration and token type validation.
+- HttpOnly authentication cookies.
+- Origin and custom-header CSRF protection.
+- Server-side session validation.
+- Atomic refresh token rotation.
+- Refresh token reuse detection.
+- Server-side session revocation.
+- Redis-backed login rate limiting.
+- Fail-closed login behaviour when Redis is unavailable.
+
+### Owner Provisioning
+
+Owner accounts are created through an internal CLI.
+A unique database index enforces the single-owner constraint.
+
+Successful login uses a targeted database update for lastLoginAt
+and optional password rehashing, preserving immutable role restrictions.
+
+### Dependency Responsibilities
+
+MongoDB is the authoritative store for owner accounts and sessions.
+
+Redis provides authentication rate limiting.
+
+The API remains alive during Redis failure, reports unsuccessful
+readiness and rejects login requests until Redis recovers.
+
+### Pending Production Hardening
+
+- Production HTTPS and secure cookie verification.
+- Browser-based authentication integration tests.
+- Cross-tab and concurrent refresh coordination.
+- Account-level rate limiting.
+- Trusted reverse-proxy configuration.
+- Authentication audit logging.
+- Owner password recovery and password change workflows.
+- Configurable two-factor authentication.
+- Production database index initialization.
+- Automated authentication regression and concurrency tests.

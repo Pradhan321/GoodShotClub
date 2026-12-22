@@ -1180,3 +1180,81 @@ Redis persistence does not replace authoritative database storage or independent
 Database connectivity, connection lifecycle management and transaction support are implemented.
 
 Business collections, Mongoose schemas, indexes, migrations and production backup procedures remain to be implemented.
+
+## Implemented Authentication Collections
+
+### owners
+
+Stores the single authorized club owner account.
+
+| Field             | Type         | Description                  |
+| ----------------- | ------------ | ---------------------------- |
+| _id               | ObjectId     | Owner identifier             |
+| name              | String       | Owner name                   |
+| email             | String       | Normalized unique email      |
+| passwordHash      | String       | Argon2id password hash       |
+| role              | String       | Immutable owner role         |
+| status            | String       | active or inactive           |
+| lastLoginAt       | Date or null | Most recent successful login |
+| passwordChangedAt | Date         | Password change timestamp    |
+| createdAt         | Date         | Creation timestamp           |
+| updatedAt         | Date         | Update timestamp             |
+
+Indexes:
+
+- _id_: Default primary index.
+- owner_email_unique: Unique index on email.
+- single_owner_unique: Unique index on role.
+
+The password hash is excluded from default query selection.
+
+Owner creation is restricted to the internal provisioning CLI.
+No public owner registration endpoint exists.
+
+### auth_sessions
+
+Stores server-side authentication sessions.
+
+| Field            | Type           | Description                   |
+| ---------------- | -------------- | ----------------------------- |
+| _id              | ObjectId       | Session identifier            |
+| ownerId          | ObjectId       | Associated owner              |
+| refreshTokenHash | String         | SHA-256 refresh token hash    |
+| expiresAt        | Date           | Absolute session expiration   |
+| lastUsedAt       | Date           | Most recent refresh timestamp |
+| revokedAt        | Date or null   | Session revocation timestamp  |
+| revocationReason | String or null | Reason for revocation         |
+| createdAt        | Date           | Creation timestamp            |
+| updatedAt        | Date           | Update timestamp              |
+
+Supported revocation reasons:
+
+- logout
+- token_reuse
+- password_changed
+- account_disabled
+- manual
+
+Indexes:
+
+- _id_: Default primary index.
+- owner_active_sessions: Compound index on ownerId and revokedAt.
+- session_expiration_ttl: TTL index on expiresAt with expireAfterSeconds 0.
+
+Raw refresh tokens are not stored in MongoDB.
+
+Refresh token rotation uses a conditional atomic database update.
+
+Expired sessions are rejected by application-level checks.
+The MongoDB TTL index provides eventual physical cleanup.
+
+All database timestamps are stored in UTC.
+
+### Redis Authentication Keys
+
+Key pattern: gsc:auth:login:ip:{hashed-ip}
+
+Purpose: Login request rate limiting.
+
+The key stores an atomic request counter with a 900-second expiration.
+Redis is not the authoritative store for owner accounts or sessions.

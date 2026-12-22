@@ -32,7 +32,9 @@ const mongodbUriSchema = z
 const redisUrlSchema = z.url({
   protocol: /^rediss?$/,
 });
-
+const jwtSecretSchema = z
+  .string()
+  .regex(/^[a-fA-F0-9]{128}$/, 'JWT secret must contain 128 hexadecimal characters');
 const environmentSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
 
@@ -60,6 +62,13 @@ const environmentSchema = z.object({
 
   MONGODB_URI: mongodbUriSchema,
   REDIS_URL: redisUrlSchema,
+  JWT_ACCESS_SECRET: jwtSecretSchema,
+
+  JWT_REFRESH_SECRET: jwtSecretSchema,
+
+  JWT_ACCESS_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),
+
+  JWT_REFRESH_TTL_SECONDS: z.coerce.number().int().min(3600).max(2592000).default(604800),
 
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
@@ -70,6 +79,10 @@ if (!result.success) {
   const invalidFields = result.error.issues.map((issue) => issue.path.join('.')).join(', ');
 
   throw new Error(`Invalid environment configuration: ${invalidFields}`);
+}
+
+if (result.data.JWT_ACCESS_SECRET.toLowerCase() === result.data.JWT_REFRESH_SECRET.toLowerCase()) {
+  throw new Error('Access and refresh token secrets must be different');
 }
 
 export const env = Object.freeze(result.data);
