@@ -11,7 +11,8 @@
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint .",
-    "owner:create": "node --import tsx src/scripts/create-owner.ts"
+    "owner:create": "node --import tsx src/scripts/create-owner.ts",
+    "club:provision": "node --import tsx src/scripts/provision-club.ts"
   },
   "dependencies": {
     "@goodshotclub/shared": "workspace:*",

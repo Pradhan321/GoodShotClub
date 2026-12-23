@@ -1258,3 +1258,105 @@ Purpose: Login request rate limiting.
 
 The key stores an atomic request counter with a 900-second expiration.
 Redis is not the authoritative store for owner accounts or sessions.
+
+## Resource and Club Configuration Collections
+
+Implemented during Phase 1, Day 6.
+
+### resources
+
+Stores physical club resources, including snooker
+tables, pool tables and PlayStation consoles.
+
+Fields:
+
+- _id
+- name
+- code
+- type
+- description
+- status
+- pricing.hourlyRatePaise
+- pricing.currency
+- bookingOptions.onlineBookingEnabled
+- bookingOptions.offlineBookingEnabled
+- displayOrder
+- archivedAt
+- createdAt
+- updatedAt
+- __v
+
+Indexes:
+
+- resource_code_unique: unique index on code
+- resource_status_display_order:
+  status, displayOrder, _id
+- resource_type_status_display_order:
+  type, status, displayOrder, _id
+
+Optimistic concurrency is enabled.
+
+Resources are archived rather than permanently deleted
+during normal application operations.
+
+### club_settings
+
+Stores the singleton club configuration.
+
+Fields:
+
+- _id
+- key
+- clubName
+- timezone
+- operatingHours
+- bookingPolicy
+- createdAt
+- updatedAt
+- __v
+
+The singleton key is primary.
+
+Indexes:
+
+- club_settings_key_unique: unique index on key
+
+Configuration updates use version-based conditional
+updates to prevent overlapping writes from silently
+overwriting one another.
+
+### Initial inventory
+
+| Code    | Name              | Type    |
+| ------- | ----------------- | ------- |
+| SNK-001 | Snooker Table 1   | snooker |
+| POL-001 | Pool Table 1      | pool    |
+| PS5-001 | PlayStation 5 - 1 | ps5     |
+
+Initial resources are inactive and unpriced until
+the owner configures actual pricing.
+
+### Initial configuration
+
+- Club name: Good Shot Club
+- Timezone: Asia/Kolkata
+- Operating hours: 10:00 to 23:00 daily
+- Minimum booking duration: 60 minutes
+- Booking slot interval: 60 minutes
+- Advance booking window: 7 days
+- Pending booking expiration: 15 minutes
+- Online booking: enabled
+- Offline booking: enabled
+
+The advance booking window and pending expiration
+are configurable development defaults.
+
+### Provisioning
+
+The provisioning CLI creates missing initial records
+without overwriting existing owner configuration.
+
+Sequential executions are idempotent.
+
+Provisioning is not an all-or-nothing transaction
+and should be executed by a single administrator.

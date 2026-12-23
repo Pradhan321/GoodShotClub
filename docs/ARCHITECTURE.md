@@ -1484,3 +1484,87 @@ readiness and rejects login requests until Redis recovers.
 - Configurable two-factor authentication.
 - Production database index initialization.
 - Automated authentication regression and concurrency tests.
+
+## Resource and Club Configuration Architecture
+
+Implemented during Phase 1, Day 6.
+
+The backend follows a modular monolith architecture.
+
+### Resource module
+
+Location: apps/api/src/modules/resource
+
+Responsibilities:
+
+- Resource creation and retrieval
+- Resource pricing configuration
+- Resource lifecycle management
+- Maintenance status management
+- Soft deletion and archival
+- Public resource projection
+- Pagination and filtering
+
+### Club module
+
+Location: apps/api/src/modules/club
+
+Responsibilities:
+
+- Singleton club configuration
+- Weekly operating hours
+- Booking policy configuration
+- Public configuration projection
+- Concurrent configuration update protection
+
+### Request lifecycle
+
+Administrative read requests:
+
+Router -> Authentication -> Owner authorization
+-> Controller -> Validation -> Service
+-> Mongoose model -> MongoDB
+
+Administrative write requests:
+
+Router -> Authentication -> Owner authorization
+-> Trusted origin and CSRF verification
+-> Controller -> Validation -> Service
+-> Mongoose model -> MongoDB
+
+Public requests:
+
+Router -> Controller -> Service
+-> Mongoose model -> Public response mapper
+
+### Shared packages
+
+packages/shared contains domain constants and
+TypeScript interfaces.
+
+packages/validation contains reusable Zod schemas
+for resource and club configuration inputs.
+
+### Data consistency
+
+MongoDB remains the authoritative data source.
+
+Resource writes use Mongoose optimistic concurrency.
+
+Club settings updates use version-based conditional
+database updates.
+
+Redis caching is not currently used for resources
+or club settings.
+
+Public configuration reflects persisted changes
+without cache invalidation delays.
+
+### Future booking integration
+
+The booking engine will enforce resource availability,
+operating hours, booking policies, reservation conflicts
+and transaction-based double-booking prevention.
+
+Resource maintenance, archival and configuration
+changes must become reservation-aware before launch.

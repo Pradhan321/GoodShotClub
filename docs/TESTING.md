@@ -1203,3 +1203,93 @@ These results represent local manual and temporary-script verification.
 Production HTTPS, browser cookie enforcement, actual token expiration,
 concurrent refresh requests, account-level throttling and automated
 regression tests require additional verification.
+
+## Phase 1 - Day 6 Testing Report
+
+Date: 2026-12-23
+
+Environment: Local development
+
+### Automated and service-level verification
+
+| Test suite                   | Result       |
+| ---------------------------- | ------------ |
+| Zod validation               | 11/11 passed |
+| Mongoose model validation    | 17/17 passed |
+| Resource service integration | 15/15 passed |
+| Club configuration service   | 10/10 passed |
+| Router structure             | 6/6 passed   |
+| Pagination                   | 8/8 passed   |
+| Initial provisioning         | 9/9 passed   |
+
+Resource service regression tests were repeated
+successfully after pagination refactoring.
+
+### HTTP functional verification
+
+- Public resource retrieval: PASS
+- Public club configuration retrieval: PASS
+- Unauthenticated administrative access rejection: PASS
+- Owner authentication: PASS
+- Administrative resource listing: PASS
+- Multi-page pagination: PASS
+- Resource type filtering: PASS
+- Resource creation: PASS
+- Duplicate resource prevention: PASS
+- Individual resource retrieval: PASS
+- Unpriced activation rejection: PASS
+- Resource pricing and activation: PASS
+- Public resource visibility: PASS
+- Public response field restrictions: PASS
+- Maintenance mode: PASS
+- Resource archival: PASS
+- Repeated archival idempotency: PASS
+- Archived resource modification rejection: PASS
+- Archived resource filtering: PASS
+- Club configuration update: PASS
+- Public configuration synchronization: PASS
+- Provisioning configuration preservation: PASS
+- Original configuration restoration: PASS
+
+### Security and validation verification
+
+- Missing CSRF header rejected: PASS
+- Invalid CSRF header rejected: PASS
+- Untrusted origin rejected: PASS
+- Unauthorized resource modification prevented: PASS
+- Negative pricing rejected: PASS
+- Immutable resource code modification rejected: PASS
+- Invalid resource ID rejected: PASS
+- Nonexistent resource returns 404: PASS
+- Invalid pagination rejected: PASS
+- Invalid booking policy rejected: PASS
+- Timezone modification rejected: PASS
+- Owner logout: PASS
+- Previous access credential rejected after logout: PASS
+
+### Final database state
+
+- Resources: 3
+- Club configuration documents: 1
+- Active resources: 0
+- Active owners: 1
+
+Temporary HTTP test resources were removed.
+
+Original club booking policy was restored.
+
+### Testing limitations
+
+Tests were executed using temporary Node.js assertion
+scripts and PowerShell HTTP requests.
+
+These tests are not yet maintained as a permanent
+automated regression suite.
+
+Model-level concurrency protection was verified.
+Deterministic concurrent HTTP conflict handling
+requires additional testing.
+
+Production browser security, deployment verification,
+reservation concurrency and double-booking prevention
+remain pending.

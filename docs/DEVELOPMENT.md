@@ -950,3 +950,56 @@ HTTP headers. Use isolated sessions when testing missing headers.
 Do not print authentication cookies, JWT values or password hashes.
 
 Redis login rate limiting keys should expire naturally after testing.
+
+## Club Provisioning
+
+After starting MongoDB and Redis and building the
+shared packages, initialize the club configuration
+and initial resource inventory.
+
+From the repository root:
+
+    pnpm --filter @goodshotclub/api club:provision
+
+The provisioning command:
+
+- Ensures required database indexes exist.
+- Initializes missing club configuration.
+- Creates missing initial resources.
+- Preserves existing resource records.
+- Preserves existing club configuration.
+- Skips previously provisioned resource codes.
+- Disconnects from MongoDB after execution.
+
+The command can be executed repeatedly in sequence.
+
+Run provisioning as a single administrative process.
+
+Verify the configured database environment before
+executing the command.
+
+Initial resource pricing is intentionally unset.
+
+The owner must configure actual pricing and activate
+resources before they become publicly available.
+
+### Resource and club configuration development
+
+Shared domain definitions:
+
+    packages/shared/src/constants/
+    packages/shared/src/types/
+
+Validation schemas:
+
+    packages/validation/src/resource/
+    packages/validation/src/club/
+
+Backend modules:
+
+    apps/api/src/modules/resource/
+    apps/api/src/modules/club/
+
+Provisioning script:
+
+    apps/api/src/scripts/provision-club.ts

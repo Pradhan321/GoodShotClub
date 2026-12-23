@@ -1197,3 +1197,93 @@ Refresh operations do not extend the original absolute session expiration.
 
 Logout revokes the associated database session and clears authentication
 cookies. Tokens belonging to a revoked session cannot restore authentication.
+
+## Resource Management API
+
+Implemented during Phase 1, Day 6.
+
+Base URL: `/api/v1`
+
+### Administrative endpoints
+
+| Method | Endpoint             | Description                                  |
+| ------ | -------------------- | -------------------------------------------- |
+| GET    | /admin/resources     | List resources with pagination and filtering |
+| POST   | /admin/resources     | Create a resource                            |
+| GET    | /admin/resources/:id | Retrieve a resource                          |
+| PATCH  | /admin/resources/:id | Update a resource                            |
+| DELETE | /admin/resources/:id | Archive a resource                           |
+| GET    | /admin/club/settings | Retrieve club configuration                  |
+| PATCH  | /admin/club/settings | Update club configuration                    |
+
+All administrative endpoints require an authenticated owner.
+
+Write operations additionally require a trusted Origin
+and the X-CSRF-Protection header with value 1.
+
+### Public endpoints
+
+| Method | Endpoint              | Description                        |
+| ------ | --------------------- | ---------------------------------- |
+| GET    | /public/resources     | Retrieve active, priced resources  |
+| GET    | /public/club/settings | Retrieve public club configuration |
+
+Public endpoints do not require authentication.
+
+Internal database fields and private configuration
+are excluded from public responses.
+
+### Resource listing
+
+Supported query parameters:
+
+- page: defaults to 1
+- limit: defaults to 20, maximum 100
+- type: snooker, pool, ps5
+- status: active, inactive, maintenance, archived
+
+Archived resources are excluded by default.
+
+Pagination metadata is returned under meta.pagination.
+
+Resources are sorted by displayOrder and _id.
+
+### Resource management rules
+
+- Resource codes must be unique.
+- Resource code and type are immutable.
+- Monetary values are stored as integer paise.
+- Active resources require positive hourly pricing.
+- Inactive and maintenance resources are hidden publicly.
+- Archived resources cannot be modified.
+- Archival disables online and offline booking options.
+- Repeated archival is idempotent.
+- Resource deletion is implemented as soft deletion.
+
+### Club configuration rules
+
+- Only one club configuration document is permitted.
+- Timezone is fixed to Asia/Kolkata.
+- Weekly operating hours must contain seven unique days.
+- Operating hours use hourly boundaries.
+- Minimum booking duration is 60 minutes.
+- Booking slot interval is 60 minutes.
+- Advance booking window is configurable.
+- Pending booking expiration is configurable.
+- Partial updates preserve unspecified settings.
+
+### HTTP status codes
+
+- 200: Successful retrieval or modification
+- 201: Resource created
+- 400: Invalid resource state
+- 401: Authentication required
+- 403: Authorization or CSRF rejection
+- 404: Resource not found
+- 409: Duplicate resource or conflicting modification
+- 422: Request validation failure
+- 503: Club configuration unavailable
+
+Booking-aware resource modification and reservation
+conflict prevention will be implemented in the
+booking engine phase.
