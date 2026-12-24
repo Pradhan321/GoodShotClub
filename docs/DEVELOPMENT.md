@@ -1003,3 +1003,46 @@ Backend modules:
 Provisioning script:
 
     apps/api/src/scripts/provision-club.ts
+
+## Day 7 - Booking Engine
+
+Status: Implemented and integration-tested in development.
+
+Completed:
+
+- Shared booking and reservation domain types.
+- Booking request validation.
+- Asia/Kolkata timezone utilities.
+- Booking, reservation, and resource lock models.
+- Booking policy enforcement.
+- Resource availability calculation.
+- Server-side booking pricing.
+- Transactional online and offline booking creation.
+- Double booking prevention.
+- Public and admin booking endpoints.
+- Booking filtering and pagination.
+- Integration and concurrency verification.
+
+The original club resources remain inactive until actual
+hourly pricing is confirmed by the owner.
+
+Current development policy defaults:
+
+- Minimum booking duration: 60 minutes.
+- Slot interval: 60 minutes.
+- Advance booking window: 7 days.
+- Pending booking expiration: 15 minutes.
+
+The advance booking window and pending expiration defaults
+remain provisional and owner-configurable.
+
+### Next Development Milestone
+
+Day 8 - Booking Lifecycle and Walk-in Management
+
+- Owner booking approval.
+- Booking rejection and cancellation.
+- Automatic pending booking expiration.
+- Reservation release and confirmation.
+- Walk-in session management.
+- Booking lifecycle consistency and concurrency tests.

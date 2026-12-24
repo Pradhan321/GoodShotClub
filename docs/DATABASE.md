@@ -1360,3 +1360,115 @@ Sequential executions are idempotent.
 
 Provisioning is not an all-or-nothing transaction
 and should be executed by a single administrator.
+
+## Booking Engine Collections
+
+### bookings
+
+Stores online and offline booking records.
+
+Principal fields:
+
+- reference
+- resource snapshot
+- customer information
+- source
+- status
+- paymentStatus
+- startAt
+- endAt
+- durationMinutes
+- pricing
+- notes
+- pendingExpiresAt
+- createdAt
+- updatedAt
+
+All monetary values are stored as integer paise.
+
+All booking timestamps are stored in UTC.
+
+Resource snapshots preserve resource identity at booking creation.
+
+Indexes:
+
+| Index                      | Purpose                         |
+| -------------------------- | ------------------------------- |
+| booking_reference_unique   | Unique booking reference        |
+| booking_resource_start     | Resource booking queries        |
+| booking_status_start       | Status-based booking queries    |
+| booking_pending_expiration | Pending expiration queries      |
+| booking_customer_history   | Customer booking history        |
+| booking_created_order      | Stable chronological pagination |
+
+### reservations
+
+Stores resource occupancy independently of booking records.
+
+Principal fields:
+
+- resourceId
+- source
+- sourceId
+- status
+- startAt
+- endAt
+- expiresAt
+- releasedAt
+- createdAt
+- updatedAt
+
+Reservation statuses:
+
+- held
+- confirmed
+- released
+
+Reservation sources:
+
+- booking
+- walk_in
+- maintenance
+- tournament
+
+Indexes:
+
+| Index                              | Purpose                               |
+| ---------------------------------- | ------------------------------------- |
+| reservation_source_resource_unique | Prevent duplicate source reservations |
+| reservation_resource_overlap       | Resource overlap queries              |
+| reservation_hold_expiration        | Expired hold queries                  |
+
+Expired holds are excluded from blocking reservation queries.
+
+Reservation records are retained for historical purposes.
+No TTL deletion is used for reservation lifecycle management.
+
+### resource_locks
+
+Provides a shared transaction coordination document per resource.
+
+Principal fields:
+
+- resourceId
+- version
+- createdAt
+- updatedAt
+
+The resource_lock_unique index ensures one lock per resource.
+
+Booking transactions acquire the resource lock by incrementing its
+version before checking reservation conflicts.
+
+All future reservation-writing workflows must follow the same
+resource locking protocol.
+
+### Transactional Consistency
+
+Booking and reservation creation occur inside one MongoDB
+transaction.
+
+A failed transaction must not leave partially created booking
+or reservation records.
+
+MongoDB replica set support is required.

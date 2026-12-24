@@ -1568,3 +1568,79 @@ and transaction-based double-booking prevention.
 
 Resource maintenance, archival and configuration
 changes must become reservation-aware before launch.
+
+## Booking Engine Architecture
+
+The booking engine is implemented as a dedicated module within
+the modular monolith API.
+
+### Module Responsibilities
+
+- Booking controllers and routes
+- Booking policy validation
+- Availability calculation
+- Pricing calculation
+- Transactional booking creation
+- Booking retrieval and pagination
+- Reservation conflict detection
+- Resource-level transaction coordination
+- Booking reference generation
+- Public and admin response mapping
+
+### Booking Creation Flow
+
+1. Validate the incoming request.
+2. Verify the resource exists.
+3. Ensure the resource lock document exists.
+4. Start a MongoDB transaction.
+5. Acquire the resource lock.
+6. Retrieve resource and club configuration.
+7. Validate booking policies.
+8. Check overlapping blocking reservations.
+9. Calculate pricing on the server.
+10. Create the booking record.
+11. Create the corresponding reservation.
+12. Commit the transaction.
+13. Return the appropriate booking response.
+
+### Double Booking Prevention
+
+The resource lock serializes competing reservation-writing
+transactions for the same resource.
+
+Reservation intervals use half-open boundaries.
+
+Two intervals overlap when:
+
+existingStart < requestedEnd
+AND
+existingEnd > requestedStart
+
+Adjacent reservations are permitted.
+
+Confirmed reservations and unexpired held reservations block
+availability.
+
+Released reservations and expired holds do not block availability.
+
+Availability responses are advisory. The final availability check
+occurs inside the booking creation transaction.
+
+### Security Boundaries
+
+- Public requests cannot assign booking source, status, or price.
+- Admin booking endpoints require owner authentication.
+- Admin mutations require trusted origin and CSRF protection.
+- Public receipts exclude private customer information.
+- Input validation is performed using shared Zod schemas.
+
+### Outstanding Production Requirements
+
+- Booking lifecycle and expiration processing.
+- Booking request idempotency.
+- Public booking rate limiting and abuse prevention.
+- Coordination of resource and club configuration changes
+  with reservation-writing transactions.
+- Payment integration and reconciliation.
+- Notification delivery.
+- Persistent automated integration and regression test suites.

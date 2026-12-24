@@ -1287,3 +1287,117 @@ Resources are sorted by displayOrder and _id.
 Booking-aware resource modification and reservation
 conflict prevention will be implemented in the
 booking engine phase.
+
+## Booking Management API
+
+### Public Booking Endpoints
+
+Base path: `/api/v1/public/bookings`
+
+| Method | Endpoint        | Description                               |
+| ------ | --------------- | ----------------------------------------- |
+| GET    | `/availability` | Retrieve resource availability for a date |
+| POST   | `/`             | Create an online booking request          |
+
+Public availability query parameters:
+
+- `resourceId`: Required MongoDB ObjectId.
+- `date`: Required date in YYYY-MM-DD format.
+
+Public booking request example:
+
+```json
+{
+  "resourceId": "507f1f77bcf86cd799439011",
+  "date": "2026-12-25",
+  "startTime": "12:00",
+  "durationMinutes": 120,
+  "customer": {
+    "name": "Test Customer",
+    "phone": "9876543210"
+  },
+  "notes": "Optional booking notes"
+}
+```
+
+Online bookings are created with:
+
+- Source: online
+- Status: pending
+- Payment status: unpaid
+- Configurable pending expiration
+- Server-calculated pricing
+
+Public booking receipts exclude internal booking IDs, customer
+information, private notes, and booking source.
+
+### Admin Booking Endpoints
+
+Base path: `/api/v1/admin/bookings`
+
+| Method | Endpoint        | Description                               |
+| ------ | --------------- | ----------------------------------------- |
+| GET    | `/`             | List bookings with filters and pagination |
+| GET    | `/availability` | Retrieve offline booking availability     |
+| GET    | `/:id`          | Retrieve booking details                  |
+| POST   | `/`             | Create a confirmed offline booking        |
+
+All admin endpoints require authenticated owner access.
+
+Admin booking creation additionally requires:
+
+- Trusted admin origin.
+- X-CSRF-Protection header with value 1.
+
+Supported list filters:
+
+- resourceId
+- status
+- source
+- date
+- page
+- limit
+
+Pagination defaults:
+
+- Page: 1
+- Limit: 20
+- Maximum limit: 100
+
+Offline bookings are created with confirmed status, unpaid payment
+status, and no pending expiration.
+
+### Booking Rules
+
+- Minimum booking duration: 60 minutes.
+- Booking interval: 60 minutes.
+- Booking times follow Asia/Kolkata timezone.
+- Operating hours are controlled by club settings.
+- Advance booking limits are configurable.
+- Resource pricing and booking permissions are validated.
+- Online and offline bookings share the same reservation engine.
+- Booking source, status, and pricing are assigned by the server.
+- Expired reservation holds do not block availability.
+
+### Booking Response Codes
+
+| Status | Description                                   |
+| ------ | --------------------------------------------- |
+| 200    | Successful retrieval                          |
+| 201    | Booking created                               |
+| 400    | Booking policy violation                      |
+| 401    | Authentication required                       |
+| 403    | Forbidden or CSRF validation failure          |
+| 404    | Resource or booking not found                 |
+| 409    | Booking conflict or unavailable resource      |
+| 422    | Request validation failure                    |
+| 503    | Required service or configuration unavailable |
+
+### Implementation Status
+
+Booking creation, availability, pricing, retrieval, filtering,
+pagination, and transactional conflict prevention are implemented.
+
+Booking approval, rejection, cancellation, automatic expiration,
+walk-in lifecycle, payment processing, and public booking rate
+limiting remain pending.

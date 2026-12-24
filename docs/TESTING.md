@@ -1293,3 +1293,70 @@ requires additional testing.
 Production browser security, deployment verification,
 reservation concurrency and double-booking prevention
 remain pending.
+
+## Day 7 - Booking Engine Verification
+
+Verification date: 2026-12-24
+
+### Test Results
+
+| Test group                                           | Passed |
+| ---------------------------------------------------- | -----: |
+| Booking validation, timezone, and interval utilities |     27 |
+| Booking, reservation, and resource lock models       |     24 |
+| Booking policy validation                            |     26 |
+| Availability, pricing, and reference utilities       |     25 |
+| Transactional booking and concurrency tests          |     27 |
+| HTTP routing and authentication checks               |      8 |
+| Public booking HTTP tests                            |     10 |
+| Conflict and request manipulation tests              |      4 |
+| Admin booking and CSRF tests                         |      9 |
+| Retrieval, filtering, and pagination tests           |     13 |
+| Concurrent HTTP booking tests                        |      3 |
+| Database consistency tests                           |      5 |
+| Total                                                |    181 |
+
+Retrieval and concurrent HTTP test completion was confirmed
+by the developer.
+
+### Concurrency Verification
+
+- Simultaneous requests for the same resource and time.
+- Ten competing HTTP requests produce one successful booking.
+- Conflicting requests receive HTTP 409.
+- Adjacent bookings can succeed concurrently.
+- Online and offline bookings share conflict prevention.
+- Expired holds do not block new reservations.
+
+### Database Consistency Verification
+
+- Exactly five HTTP test bookings persisted.
+- Exactly five matching reservations persisted.
+- Exactly one resource lock existed for the test resource.
+- No orphan or mismatched booking records.
+- No overlapping reservation intervals.
+- Temporary test data removed transactionally.
+
+### Final Development Database State
+
+| Collection       | Count |
+| ---------------- | ----: |
+| Resources        |     3 |
+| Bookings         |     0 |
+| Reservations     |     0 |
+| Resource locks   |     0 |
+| Active resources |     0 |
+
+Original club resources were preserved.
+
+### Testing Limitations
+
+The verification was performed using temporary PowerShell,
+Node.js, and MongoDB integration scripts.
+
+These checks are not yet a persistent automated regression suite.
+
+Additional production verification is required for lifecycle
+transitions, payment processing, request idempotency, abuse
+prevention, configuration update races, and injected failures
+between booking and reservation persistence.
