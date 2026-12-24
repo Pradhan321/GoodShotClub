@@ -100,7 +100,7 @@ const clubSettingsSchema = new Schema(
       type: String,
       required: true,
       enum: [CLUB_SETTINGS_KEY],
-      default: CLUB_SETTINGS_KEY,
+
       immutable: true,
     },
 
@@ -117,7 +117,7 @@ const clubSettingsSchema = new Schema(
       type: String,
       required: true,
       enum: [CLUB_DEFAULTS.TIMEZONE],
-      default: CLUB_DEFAULTS.TIMEZONE,
+
       immutable: true,
     },
 

@@ -1401,3 +1401,118 @@ pagination, and transactional conflict prevention are implemented.
 Booking approval, rejection, cancellation, automatic expiration,
 walk-in lifecycle, payment processing, and public booking rate
 limiting remain pending.
+
+## Booking Lifecycle and Walk-in Management
+
+### Booking Lifecycle Endpoints
+
+All endpoints use the `/api/v1` prefix and require authenticated owner access. Mutation endpoints additionally require a trusted origin and CSRF protection.
+
+| Method | Endpoint                       | Description                      |
+| ------ | ------------------------------ | -------------------------------- |
+| POST   | `/admin/bookings/:id/approve`  | Approve a pending booking        |
+| POST   | `/admin/bookings/:id/reject`   | Reject a pending booking         |
+| POST   | `/admin/bookings/:id/cancel`   | Cancel an eligible booking       |
+| POST   | `/admin/bookings/:id/start`    | Start a confirmed booking        |
+| POST   | `/admin/bookings/:id/complete` | Complete an ongoing booking      |
+| POST   | `/admin/bookings/:id/no-show`  | Mark a missed booking as no-show |
+
+### Booking Lifecycle Rules
+
+- Pending bookings may be approved, rejected, cancelled or expired.
+- Confirmed bookings may be started, cancelled or marked as no-show.
+- Ongoing bookings may be completed.
+- Terminal booking states cannot transition further.
+- Pending bookings cannot be approved after expiration.
+- Confirmed bookings can only start within their scheduled interval.
+- No-show transitions are allowed after the scheduled session ends.
+- Booking lifecycle transitions preserve existing pricing and payment status.
+- Booking and reservation updates execute within the same MongoDB transaction.
+
+### Request Validation
+
+Approve, start and complete endpoints accept an empty request body.
+
+Reject and cancel endpoints require a reason:
+
+```json
+{
+  "reason": "Customer requested cancellation"
+}
+```
+
+The no-show endpoint accepts an optional reason.
+
+### Walk-in Management Endpoints
+
+| Method | Endpoint                       | Description                         |
+| ------ | ------------------------------ | ----------------------------------- |
+| POST   | `/admin/walk-ins`              | Create an immediate walk-in session |
+| GET    | `/admin/walk-ins`              | Retrieve paginated walk-in sessions |
+| GET    | `/admin/walk-ins/:id`          | Retrieve walk-in details            |
+| POST   | `/admin/walk-ins/:id/complete` | Complete a walk-in session          |
+
+### Create Walk-in Request
+
+```json
+{
+  "resourceId": "507f1f77bcf86cd799439011",
+  "plannedDurationMinutes": 60,
+  "customer": {
+    "name": "Example Customer",
+    "phone": "9876543210"
+  },
+  "notes": "Walk-in session"
+}
+```
+
+Customer information and notes are optional.
+
+Planned duration must be between 60 and 1440 minutes in multiples of 60 minutes.
+
+The resource must be active, available for offline booking, within operating hours and free from conflicting reservations or ongoing sessions.
+
+Successful creation returns HTTP 201.
+
+### Walk-in Query Parameters
+
+| Parameter  | Description                               |
+| ---------- | ----------------------------------------- |
+| status     | ongoing or completed                      |
+| resourceId | Filter by resource                        |
+| date       | Club-local date in YYYY-MM-DD format      |
+| page       | Page number, default 1                    |
+| limit      | Records per page, default 20, maximum 100 |
+
+Pagination metadata includes page, limit, totalItems, totalPages, hasNextPage and hasPreviousPage.
+
+### Walk-in Completion and Billing
+
+Completion calculates actual elapsed duration and rounds billable duration upward to the next 60-minute interval, with a minimum charge of one hour.
+
+The original hourly rate snapshot is preserved.
+
+All monetary values are represented in integer paise using INR.
+
+Payment status remains unchanged during completion.
+
+The hourly rounding policy is provisional until confirmed by the club owner.
+
+### Error Handling
+
+| HTTP Status | Description                                           |
+| ----------- | ----------------------------------------------------- |
+| 401         | Authentication required                               |
+| 403         | Access or trusted-origin validation failed            |
+| 404         | Booking, resource or walk-in not found                |
+| 409         | Invalid transition, occupancy or reservation conflict |
+| 422         | Request validation failed                             |
+| 503         | Infrastructure or consistency failure                 |
+
+### Automatic Booking Expiration
+
+Pending booking expiration is handled internally by the API scheduler.
+
+There is no public expiration endpoint.
+
+Expired bookings release their associated reservations transactionally.

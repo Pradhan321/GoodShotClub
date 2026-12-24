@@ -41,6 +41,17 @@ export interface Booking {
   pricing: BookingPricing;
   notes: string;
   pendingExpiresAt: string | null;
+  approvedAt: string | null;
+  rejectedAt: string | null;
+  cancelledAt: string | null;
+  expiredAt: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
+  noShowAt: string | null;
+
+  rejectionReason: string | null;
+  cancellationReason: string | null;
+  noShowReason: string | null;
   createdAt: string;
   updatedAt: string;
 }

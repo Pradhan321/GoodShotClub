@@ -1046,3 +1046,108 @@ Day 8 - Booking Lifecycle and Walk-in Management
 - Reservation release and confirmation.
 - Walk-in session management.
 - Booking lifecycle consistency and concurrency tests.
+
+## Day 8 — Booking Lifecycle and Walk-in Management
+
+### Development Objectives
+
+Implement the complete booking lifecycle, automatic pending booking expiration, transactional walk-in management, billing calculations and shared resource occupancy protection.
+
+### Implementation Checklist
+
+- [x] Development environment and database baseline verification.
+- [x] Centralized booking lifecycle rules.
+- [x] Booking lifecycle request validation.
+- [x] Transactional booking approval.
+- [x] Booking rejection and cancellation.
+- [x] Automatic pending booking expiration.
+- [x] Booking start, completion and no-show transitions.
+- [x] Walk-in shared constants, types and validation.
+- [x] Walk-in database model and indexes.
+- [x] Transactional walk-in creation.
+- [x] Walk-in completion and billing calculations.
+- [x] Administrative endpoints and expiration scheduler.
+- [x] Consolidated regression testing and environment cleanup.
+- [ ] Documentation review, Git commit and remote verification.
+
+### Major Deliverables
+
+- Complete booking state machine.
+- Transactional booking lifecycle services.
+- Shared booking and walk-in resource locking.
+- Cross-module occupancy validation.
+- Automatic booking expiration scheduler.
+- Walk-in creation and completion endpoints.
+- Walk-in filtering and pagination.
+- Actual duration and billable duration calculations.
+- Pricing snapshot preservation.
+- Club settings immutable field validation fix.
+- Connection-first database model initialization.
+- Startup and shutdown lifecycle improvements.
+
+### Verification Summary
+
+| Metric                               |  Result |
+| ------------------------------------ | ------: |
+| Completed test batches               |      15 |
+| Passed assertions                    | 441/441 |
+| Successful monorepo tasks            |   17/17 |
+| Database consistency issues detected |       0 |
+| Isolated test databases removed      |       2 |
+
+The original development database retained its expected baseline counts.
+
+### Business Rules Pending Confirmation
+
+- Walk-in billing increments and minimum charge.
+- Booking grace period.
+- Cancellation and refund policies.
+- No-show charges.
+- Discount and promotional policies.
+- Final resource hourly pricing.
+
+The currently implemented hourly walk-in rounding policy is provisional.
+
+### Technical Debt and Production Readiness
+
+- Persistent automated regression tests.
+- Formal coverage reporting.
+- Production index provisioning.
+- Production-scale concurrency testing.
+- Public booking rate limiting and idempotency improvements.
+- Booking-aware resource configuration changes.
+- Dedicated background worker infrastructure.
+- Production monitoring and deployment verification.
+
+### Proposed Day 8 Commit
+
+```text
+feat(booking): implement booking lifecycle and transactional walk-in management
+```
+
+Day 8 is considered complete after documentation review, successful Git commit, remote push and clean working tree verification.
+
+## Day 9 — Customer Management, Payments and Revenue
+
+### Planned Objectives
+
+1. Implement customer data management without mandatory public registration.
+2. Normalize customer identity and phone numbers.
+3. Associate booking and walk-in records with customer profiles.
+4. Provide customer search and paginated retrieval.
+5. Provide customer booking and walk-in history.
+6. Implement manual payment recording.
+7. Support cash and UPI payment methods.
+8. Maintain payment status and outstanding balances.
+9. Implement transactional payment consistency.
+10. Provide daily and monthly revenue summaries.
+11. Expose owner-only financial reporting endpoints.
+12. Validate financial calculations and payment workflows.
+13. Update technical documentation.
+14. Complete Git commit and remote verification.
+
+### MVP Scope
+
+The immediate priority is a functional club management system with reliable booking, walk-in, customer and manual payment workflows.
+
+Online payment gateway integration, automated WhatsApp messaging, advanced financial reporting, membership enhancements and tournament management remain subject to the accelerated MVP schedule.

@@ -1644,3 +1644,155 @@ occurs inside the booking creation transaction.
 - Payment integration and reconciliation.
 - Notification delivery.
 - Persistent automated integration and regression test suites.
+
+## Booking Lifecycle and Walk-in Architecture
+
+### Booking Module Extensions
+
+The booking module now includes the following additional components:
+
+```text
+modules/booking/
+├── services/
+│   ├── booking-expiration.scheduler.ts
+│   ├── booking-expiration.service.ts
+│   ├── booking-lifecycle.service.ts
+│   ├── booking-transaction.service.ts
+│   └── resource-occupancy.service.ts
+└── utils/
+    └── booking-lifecycle.ts
+```
+
+These components separate lifecycle rules, transaction orchestration, expiration processing and resource occupancy validation.
+
+### Walk-in Module
+
+The walk-in module follows the existing modular backend architecture.
+
+Its responsibilities include:
+
+- Immediate session creation.
+- Resource and operating-hours validation.
+- Reservation conflict prevention.
+- Customer snapshot handling.
+- Actual duration calculation.
+- Walk-in billing.
+- Transactional session completion.
+- Paginated session retrieval.
+- Owner-only administrative endpoints.
+
+### Booking State Machine
+
+```mermaid
+stateDiagram-v2
+    [*] --> pending
+    [*] --> confirmed: Offline booking
+    pending --> confirmed: Approve
+    pending --> rejected: Reject
+    pending --> cancelled: Cancel
+    pending --> expired: Expire
+    confirmed --> ongoing: Start
+    confirmed --> cancelled: Cancel
+    confirmed --> no_show: No-show
+    ongoing --> completed: Complete
+```
+
+Lifecycle transitions are validated centrally before persistence.
+
+Terminal states cannot transition further.
+
+### Shared Resource Concurrency Control
+
+```mermaid
+flowchart TD
+    A[Online or offline booking] --> C[MongoDB transaction]
+    B[Walk-in request] --> C
+    C --> D[Acquire resource lock]
+    D --> E[Validate resource and policy]
+    E --> F[Check reservation conflicts]
+    F --> G{Conflict detected}
+    G -->|Yes| H[Return HTTP 409]
+    G -->|No| I[Persist session and reservation]
+    I --> J[Commit transaction]
+```
+
+Booking and walk-in creation share the same resource lock and reservation infrastructure.
+
+MongoDB is the authoritative source of reservation state.
+
+Redis is not used as the authoritative booking lock.
+
+### Cross-module Occupancy Protection
+
+Resource occupancy is checked across both bookings and walk-ins.
+
+An ongoing walk-in prevents a scheduled booking from starting.
+
+An ongoing booking prevents a new walk-in from starting.
+
+Occupancy checks are performed after acquiring the resource lock within the transaction.
+
+### Automatic Booking Expiration Scheduler
+
+The API includes an internal booking expiration scheduler.
+
+Configuration:
+
+- Execution interval: 60 seconds.
+- Default batch size: 100 bookings.
+- Initial execution during application startup.
+- Subsequent executions scheduled after the previous execution finishes.
+- Transactional expiration and reservation release.
+- Conflict and not-found handling for concurrent state changes.
+
+Scheduler executions do not overlap within the same API process.
+
+Shared transactional resource locking protects expiration operations against concurrent lifecycle updates.
+
+### Walk-in Billing Architecture
+
+Walk-in pricing uses the hourly rate captured when the session is created.
+
+At completion:
+
+1. Calculate elapsed duration.
+2. Round actual duration upward to whole minutes.
+3. Apply a minimum billable duration of 60 minutes.
+4. Round billable duration upward to the next hourly interval.
+5. Calculate the final price using integer paise.
+6. Preserve the existing payment status.
+7. Release the associated reservation transactionally.
+
+The billing policy remains provisional pending owner confirmation.
+
+### API Startup Sequence
+
+```mermaid
+flowchart TD
+    A[Load environment configuration] --> B[Connect MongoDB and Redis]
+    B --> C[Verify database readiness]
+    C --> D[Load application modules]
+    D --> E[Initialize database models]
+    E --> F[Start expiration scheduler]
+    F --> G[Start HTTP server]
+    G --> H[Register graceful shutdown]
+    H --> I[Enable application readiness]
+```
+
+Connection-first initialization reduces model initialization failures associated with database connection timing.
+
+### Graceful Shutdown
+
+The application shutdown mechanism disables readiness, closes the HTTP server, stops the expiration scheduler and disconnects database clients.
+
+Startup failures trigger infrastructure cleanup.
+
+Production deployments must independently verify required indexes, graceful shutdown behaviour and infrastructure readiness.
+
+### Current Architectural Limitations
+
+- The scheduler currently runs within the API process.
+- A dedicated worker and durable job infrastructure remain future improvements.
+- Production-scale concurrency and multi-instance load testing remain outstanding.
+- Resource configuration changes require further booking-aware safeguards.
+- Payment processing, customer management and revenue reporting are planned for the next development phase.

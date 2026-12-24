@@ -1,3 +1,5 @@
+import { CLUB_DEFAULTS } from '@goodshotclub/shared';
+
 import type { ClubSettings, PublicClubSettings } from '@goodshotclub/shared';
 
 import { bookingPolicySchema, operatingHoursSchema } from '@goodshotclub/validation';
@@ -40,6 +42,7 @@ export async function initializeClubSettings(): Promise<ClubSettings> {
   try {
     const settings = await ClubSettingsModel.create({
       key: CLUB_SETTINGS_KEY,
+      timezone: CLUB_DEFAULTS.TIMEZONE,
     });
 
     return toClubSettings(settings);

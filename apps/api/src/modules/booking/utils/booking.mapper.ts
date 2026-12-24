@@ -47,6 +47,25 @@ export function toBooking(document: BookingDocument): Booking {
     notes: document.notes ?? '',
 
     pendingExpiresAt: document.pendingExpiresAt?.toISOString() ?? null,
+    approvedAt: document.approvedAt?.toISOString() ?? null,
+
+    rejectedAt: document.rejectedAt?.toISOString() ?? null,
+
+    cancelledAt: document.cancelledAt?.toISOString() ?? null,
+
+    expiredAt: document.expiredAt?.toISOString() ?? null,
+
+    startedAt: document.startedAt?.toISOString() ?? null,
+
+    completedAt: document.completedAt?.toISOString() ?? null,
+
+    noShowAt: document.noShowAt?.toISOString() ?? null,
+
+    rejectionReason: document.rejectionReason ?? null,
+
+    cancellationReason: document.cancellationReason ?? null,
+
+    noShowReason: document.noShowReason ?? null,
 
     createdAt: document.createdAt.toISOString(),
 

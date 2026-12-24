@@ -1472,3 +1472,128 @@ A failed transaction must not leave partially created booking
 or reservation records.
 
 MongoDB replica set support is required.
+
+## Day 8 Database Extensions
+
+### Booking Lifecycle Fields
+
+The bookings collection includes the following additional lifecycle fields.
+
+| Field              | Type           | Default |
+| ------------------ | -------------- | ------- |
+| approvedAt         | Date or null   | null    |
+| rejectedAt         | Date or null   | null    |
+| cancelledAt        | Date or null   | null    |
+| expiredAt          | Date or null   | null    |
+| startedAt          | Date or null   | null    |
+| completedAt        | Date or null   | null    |
+| noShowAt           | Date or null   | null    |
+| rejectionReason    | String or null | null    |
+| cancellationReason | String or null | null    |
+| noShowReason       | String or null | null    |
+
+Lifecycle timestamps record successful transitions.
+
+### Booking and Reservation State Mapping
+
+| Booking Status | Reservation Status |
+| -------------- | ------------------ |
+| pending        | held               |
+| confirmed      | confirmed          |
+| ongoing        | confirmed          |
+| rejected       | released           |
+| cancelled      | released           |
+| expired        | released           |
+| completed      | released           |
+| no_show        | released           |
+
+Booking and reservation records must remain consistent with respect to resource identity, scheduled interval, expiration and release state.
+
+### Walk-in Collection
+
+Collection name: `walk_ins`
+
+The collection stores immediate sessions created by the club owner.
+
+| Field                   | Type                               |
+| ----------------------- | ---------------------------------- |
+| _id                     | ObjectId                           |
+| reference               | String                             |
+| resource                | Embedded resource snapshot         |
+| customer                | Embedded customer snapshot or null |
+| status                  | ongoing or completed               |
+| paymentStatus           | Payment status enum                |
+| startAt                 | Date                               |
+| plannedEndAt            | Date                               |
+| completedAt             | Date or null                       |
+| plannedDurationMinutes  | Integer                            |
+| actualDurationMinutes   | Integer or null                    |
+| billableDurationMinutes | Integer or null                    |
+| pricing                 | Embedded pricing snapshot          |
+| notes                   | String                             |
+| createdAt               | Date                               |
+| updatedAt               | Date                               |
+| __v                     | Number                             |
+
+Resource snapshots include resourceId, name, code and type.
+
+Customer snapshots include name, normalized phone number and optional email.
+
+Pricing snapshots include hourlyRatePaise, subtotalPaise, discountPaise, totalPaise and currency.
+
+### Walk-in Indexes
+
+- Unique index on reference.
+- Partial unique index on resource.resourceId for ongoing sessions.
+- Compound index on status and startAt.
+- Compound index on customer.phone and createdAt.
+- Compound index on createdAt and _id for deterministic pagination.
+
+The partial unique index prevents multiple ongoing walk-ins for the same resource.
+
+Cross-module occupancy protection additionally prevents simultaneous ongoing bookings and walk-ins through transactional service-level checks.
+
+### Walk-in Reservation Relationship
+
+Each walk-in has exactly one associated reservation.
+
+The reservation source is `walk_in`, and sourceId references the walk-in document.
+
+Ongoing walk-ins have confirmed reservations.
+
+Completed walk-ins have released reservations.
+
+The original planned reservation interval is retained for historical consistency.
+
+### Transactional Resource Locking
+
+The resource_locks collection provides a shared serialization mechanism for booking and walk-in operations.
+
+Resource locks are acquired within MongoDB transactions before reservation conflict and occupancy checks.
+
+Booking lifecycle transitions and walk-in completion update the session and associated reservation atomically.
+
+### Club Settings Validation Fix
+
+Immutable club settings fields key and timezone remain required and immutable.
+
+Schema-level defaults were removed from these fields to address an observed Mongoose hydration validation issue.
+
+The initialization service explicitly supplies the singleton key and default timezone when creating settings.
+
+Fresh provisioning and repeated provisioning were verified successfully.
+
+### Database Consistency Requirements
+
+- Every booking and walk-in must have exactly one associated reservation.
+- Reservation resource identity must match its source record.
+- Blocking reservation intervals must not overlap for the same resource.
+- Pending booking expiration must match its reservation expiration.
+- Released reservations must have a release timestamp.
+- A resource cannot have multiple ongoing sessions across booking and walk-in modules.
+
+### Production Index Management
+
+Production environments disable automatic index creation.
+
+Required collection indexes must be explicitly provisioned and verified before production traffic is accepted.

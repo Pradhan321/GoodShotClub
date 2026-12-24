@@ -1360,3 +1360,155 @@ Additional production verification is required for lifecycle
 transitions, payment processing, request idempotency, abuse
 prevention, configuration update races, and injected failures
 between booking and reservation persistence.
+
+## Day 8 Testing Report
+
+### Scope
+
+Day 8 testing covered booking lifecycle transitions, transactional walk-in management, billing calculations, authentication, resource concurrency, database consistency and fresh provisioning.
+
+### Consolidated Test Results
+
+| Test Batch                                |  Passed |   Total |
+| ----------------------------------------- | ------: | ------: |
+| Booking lifecycle rules                   |      89 |      89 |
+| Lifecycle validation                      |      38 |      38 |
+| Transactional approval                    |      15 |      15 |
+| Lifecycle integration                     |      43 |      43 |
+| Walk-in validation and billing regression |      44 |      44 |
+| Club settings regression                  |      16 |      16 |
+| Authentication and security               |      19 |      19 |
+| Booking HTTP integration                  |      46 |      46 |
+| Walk-in HTTP integration                  |      45 |      45 |
+| Concurrent HTTP integration               |      16 |      16 |
+| Automatic scheduler expiration            |       7 |       7 |
+| Lifecycle and occupancy HTTP integration  |      21 |      21 |
+| No-show HTTP integration                  |      18 |      18 |
+| Mixed-module concurrency                  |      10 |      10 |
+| Fresh database provisioning               |      14 |      14 |
+| **Total**                                 | **441** | **441** |
+
+All recorded assertions passed in the completed test batches.
+
+These assertions represent executed checks and do not constitute a formal code coverage measurement.
+
+### Concurrent Request Testing
+
+| Scenario                           | Requests | Successful | Conflicts |
+| ---------------------------------- | -------: | ---------: | --------: |
+| Simultaneous online bookings       |       10 |          1 |         9 |
+| Simultaneous walk-ins              |       10 |          1 |         9 |
+| Mixed online bookings and walk-ins |       10 |          1 |         9 |
+
+The mixed workload contained five online booking requests and five walk-in requests targeting overlapping intervals on the same resource.
+
+The online booking module won the tested contention scenario.
+
+Exactly one new session persisted.
+
+No HTTP 5xx responses were observed in these concurrency batches.
+
+### Global Database Consistency Audit
+
+| Parameter                         | Result |
+| --------------------------------- | -----: |
+| Booking records                   |      7 |
+| Walk-in records                   |      4 |
+| Reservation records               |     11 |
+| Resource locks                    |      3 |
+| Orphan reservations               |      0 |
+| Overlapping blocking reservations |      0 |
+| Detected consistency issues       |      0 |
+
+The audit verified session-to-reservation relationships, resource identity, interval consistency, expiration state, release state and ongoing occupancy.
+
+### Automatic Expiration Testing
+
+A pending booking and its associated reservation were assigned an expired deadline in the isolated integration database.
+
+The running scheduler automatically transitioned the booking to expired and released the reservation.
+
+Expiration timestamps and reservation release timestamps were verified.
+
+### Lifecycle Timing Fixtures
+
+Selected lifecycle tests used synthetic timestamp adjustments in an isolated database to simulate elapsed sessions and expired booking deadlines.
+
+Actual lifecycle transitions were executed through application services, HTTP endpoints or the running expiration scheduler.
+
+The system clock was not modified.
+
+### Fresh Provisioning Regression
+
+A separate empty database was initialized using the club provisioning script.
+
+The first execution created three resources and one club settings document.
+
+The second execution reused existing configuration and skipped all three resources.
+
+All 14 provisioning assertions passed.
+
+### Monorepo Quality Checks
+
+| Check                           | Result    |
+| ------------------------------- | --------- |
+| Prettier formatting             | Passed    |
+| ESLint                          | 5/5 tasks |
+| TypeScript and dependency tasks | 7/7 tasks |
+| Production build                | 5/5 tasks |
+| Git diff validation             | Passed    |
+
+Total successful Turbo tasks: 17/17.
+
+Turbo caching was enabled for eligible tasks.
+
+### Test Environment Isolation
+
+Integration testing used:
+
+- NODE_ENV=test.
+- Dedicated API port 5001.
+- Isolated MongoDB integration database.
+- Separate fresh provisioning database.
+- Redis logical database 15.
+- Temporary authentication secrets.
+- Dedicated test owner account.
+
+Both isolated MongoDB databases were deleted after verification.
+
+Redis was empty and required no deletion.
+
+Temporary integration environment variables were removed.
+
+### Development Database Preservation
+
+| Collection       | Before | After |
+| ---------------- | -----: | ----: |
+| Resources        |      3 |     3 |
+| Active resources |      0 |     0 |
+| Club settings    |      1 |     1 |
+| Bookings         |      0 |     0 |
+| Reservations     |      0 |     0 |
+| Resource locks   |      0 |     0 |
+| Walk-ins         |      0 |     0 |
+
+MongoDB replica set health and Redis connectivity were verified after cleanup.
+
+The integration API port was released.
+
+Detailed graceful shutdown logs were not captured for the final integration run.
+
+### Outstanding Testing Improvements
+
+- Persistent automated regression test suite.
+- Formal code coverage measurement.
+- Continuous integration test execution.
+- Production-scale load and stress testing.
+- Multi-instance concurrency testing.
+- Expanded transaction failure injection.
+- Operating-hours boundary regression.
+- Production index provisioning verification.
+- Browser-based end-to-end testing.
+- Payment and financial reporting tests.
+
+The completed test batches verify the tested scenarios and do not guarantee the absence of all defects.
